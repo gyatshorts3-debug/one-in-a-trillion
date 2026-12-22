@@ -1,6 +1,7 @@
 import {streetRow,garageShell,GARAGE,drawSetup,spotSprites,drawSpot,billboard,moneyCloud} from "./street.js";
 import {SKY_STOPS,makeSkySprites,makeLandmarks,drawSky,roofRow,biasPOI,resetPOI} from "./sky.js";
 import {makeMansion,drawMansion} from "./mansion.js";
+import {pmap} from "./pix.js";
 export function spr(w,h,fn){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");fn((a,b,col,ww=1,hh=1)=>{x.fillStyle=col;x.fillRect(a,b,ww,hh)},x);return c}
 
 function coin(gl){return spr(13,13,P=>{
@@ -29,7 +30,7 @@ export function makeSprites(){
     roach:spr(14,9,P=>{P(0,1,"#2a170a");P(1,2,"#2a170a");P(0,7,"#2a170a");P(1,6,"#2a170a");P(2,3,"#3a200d",2,3);P(4,2,"#5b3418",8,5);P(5,1,"#5b3418",6,1);P(5,7,"#5b3418",6,1);P(12,3,"#5b3418",1,3);P(6,2,"#8a5530",4,1);P(8,3,"#3a200d",1,4);[5,8,11].forEach(x=>{P(x,0,"#2a170a");P(x,8,"#2a170a")})}),
     cup:spr(6,7,P=>{P(0,0,"#d94a4a",6,1);P(0,1,"#e86a6a",6,5);P(1,1,"#f39a9a",1,5);P(0,6,"#a83232",6,1)}),
     desk:spr(16,8,P=>{P(0,0,"#8a5a32",16,2);P(0,0,"#a8743f",16,1);P(1,2,"#6b4424",2,6);P(13,2,"#6b4424",2,6);P(3,3,"#5b3418",10,1)}),
-    hat:spr(16,10,P=>{P(0,7,"#f4f4f4",16,3);P(2,4,"#d32f2f",11,3);P(5,2,"#d32f2f",7,2);P(8,0,"#d32f2f",4,2);P(12,1,"#d32f2f",2,2);P(13,2,"#f4f4f4",3,3);P(3,4,"#e85050",4,1)}),
+    hat:pmap([".............ddd...........","..........hrrrrrdd.........","........hrrrrrrrrrd........",".......hrrrrrrrrrrrd.......","......hrrrrrrrrrrrrrd......",".....hrrrrrrrrrrr.rrrd.....","....hrrrrrrrrrrrd..rrrd....","....hrrrrrrrrrrrd...rrrd...","...hrrrrrrrrrrrrd....rrd...","...hrrrrrrrrrrrrd....rrrd..","..hrrrrrrrrrrrrrd.....rrd..",".wwwwwwwwwwwwwwwww....rrd..","wwwwwwwwwwwwwwwwwww...rrd..","wsssswwwsssswwwssww..owww..","....................owwwww.","....................wwwwws.",".....................ssss.."],{r:"#d32f2f",h:"#e85050",d:"#a12020",w:"#f4f4f4",s:"#cfd8e2",o:"#fbfbfb"}),
     tag:spr(46,16,P=>{P(1,2,"#fff6c8",44,13);P(0,3,"#fff6c8",1,11);P(45,3,"#fff6c8",1,11);P(1,2,"#c99a2a",44,1);P(1,14,"#c99a2a",44,1)}),
   };
   const hoodieGirl=(f,blink)=>spr(16,24,P=>{
@@ -144,7 +145,7 @@ export class World{
     const snow=!!this.december;if(!this.gShell||this.gSnow!==snow){this.gShell=garageShell(snow);this.gSnow=snow}const sh=this.gShell;g.drawImage(sh,gx-4,gy-sh.height);
     const dx=gx+12,dw=GARAGE.dw,dh=GARAGE.dh;
     if(this.doorTarget!==undefined){this.doorLift=(this.doorLift||0)+(this.doorTarget-(this.doorLift||0))*.08;if(Math.abs(this.doorTarget-this.doorLift)<.01)this.doorLift=this.doorTarget}
-    if(this.december)g.drawImage(S.hat,gx+52,gy-sh.height-6);
+    if(this.december)g.drawImage(S.hat,gx+32,gy-sh.height-11);
     let dl=this.doorLift||0;if(!this.doorTarget&&dl<.02){const ph=(now%5600)/1000;if(ph<1.2){const k=Math.sin(ph/1.2*Math.PI);dl=Math.max(dl,k*.2+(ph>.25&&ph<.95?Math.sin(now/40)*.012:0))}}drawSetup(R,g,S,dx,gy,now,dw,dh);
     const dhh=Math.round(dh*(1-dl));if(dhh>0){R(dx,gy-dh,dw,dhh,"#a8aeb4");for(let k=0;k<dhh;k+=3)R(dx,gy-dh+k,dw,1,"#8a9096");R(dx,gy-dh+dhh-1,dw,1,"#6a7076");R(dx+dw/2-3,gy-dh+dhh-3,6,1,"#5a6066")}
     R(dx,gy-dh,dw,2,"#6a5a3a");
@@ -169,7 +170,7 @@ export class World{
     const R=this.R.bind(this),S=this.S,g=this.g,PX=this.PX;gx=Math.round(gx);gy=Math.round(gy);
     R(gx-14,gy-28,2,28,"#6b4b2a");for(let i=0;i<12;i++)R(gx-14+i,gy-28+i*2,1,2,"#7b5a35");
     R(gx,gy-30,64,30,"#cdb991");R(gx,gy-30,64,1,"#e6d6b0");for(let i=0;i<5;i++)R(gx-2+i,gy-31-i*2,68-i*2,2,i%2?"#6b3f2e":"#7b4a36");
-    if(this.december){R(gx-2,gy-32,68,2,"#f4f8ff");R(gx+2,gy-40,60,1,"#f4f8ff");g.drawImage(S.hat,gx+46,gy-48)}
+    if(this.december){R(gx-2,gy-32,68,2,"#f4f8ff");R(gx+2,gy-40,60,1,"#f4f8ff");g.drawImage(S.hat,gx+20,gy-53)}
     {const dl=this.doorLift||0;R(gx+17,gy-22,30,22,"#1a1410");if(dl>0){
       R(gx+19,gy-6,26,6,"#2a2018");R(gx+21,gy-13,20,6,"#c79a5a");R(gx+19,gy-9,24,4,"#c79a5a");R(gx+22,gy-12,8,2,"#8fd0ff");R(gx+21,gy-5,4,4,"#3a2a1a");R(gx+37,gy-5,4,4,"#3a2a1a");this.word("PROP",gx+25,gy-17,"#ffcf4a");
       R(gx+43,gy-14,2,14,"#8a6a3a");R(gx+40,gy-18,8,5,"#c79a5a")}

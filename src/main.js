@@ -72,8 +72,9 @@ function enter(){ setState("enter");world.setZoom(5,.2);world.cam=.04*innerHeigh
 $("enterBtn").addEventListener("click",()=>{startAudio();A.SFX.blip();title()});
 
 /* ---------- title ---------- */
+let titleAlt=false;
 function title(){
-  setState("title");world.setZoom(5,.2);moveCam(.04*innerHeight/world.SC,1200);world.rate=0;world.parts=[];world.tierLines=null;world.riseSprite=null;
+  setState("title");titleAlt=false;world.setZoom(5,.2);moveCam(.04*innerHeight/world.SC,1200);world.rate=0;world.parts=[];world.tierLines=null;world.riseSprite=null;
   $("climbNo").textContent="CLIMB #"+(store.get("climbs",0)+1);
   if(audioOn&&(!A.currentSong()||A.isGame())) A.playSong("title");
 }
@@ -96,7 +97,7 @@ function newRun(){
   run=new Run(bank);alfredDone=false;shownScore=0;$("sc").textContent="0";$("nw").textContent=money(0);
   store.set("climbs",store.get("climbs",0)+1);
   body.classList.remove("vault");
-  A.setLevel(0);A.playSong("game");
+  A.resetClimb();A.playSong("game");
   countdown();
 }
 
@@ -112,14 +113,13 @@ function fillPrompt(){const r=run.cur;
   $("pq").textContent=r.q.prompt;$("pfoot").textContent=run.isVault()?"▲ land a One in a Trillion and the vault is yours ▲":"▲ rarer answers climb higher ▲";}
 function countdown(){
   fillPrompt();setState("count");pips();moveCam(curAlt(),900);
-  A.setLevel(Math.min(3,Math.floor(run.i*4/run.rounds.length)));
   let n=3;const cpop=()=>{const c=$("cn");c.textContent=n;c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop")};cpop();A.SFX.countdown();
   const tick=()=>{n--;if(n>0){cpop();later(800,tick)}else prompt()};later(800,tick);
 }
 function prompt(){
   setState("prompt");fillPrompt();
   const a=$("ans");a.value="";a.classList.remove("bad");hideToast();$("go").classList.remove("on");
-  t0=performance.now();pausedAt=0;lastTick=99;timerLive=true;
+  t0=performance.now();pausedAt=0;lastTick=99;timerLive=true;A.setQuestion(true);
   setTimeout(()=>a.focus(),30);
 }
 function timeLeft(now){const t=(pausedAt||now)-t0;return Math.max(0,ROUND_SECONDS-t/1000)}
@@ -154,14 +154,14 @@ function hit(typed){
   const cap=$("cap");cap.innerHTML=`<span>“${esc(r.answer[0]).toUpperCase()}”</span>`;cap.style.top=(riseTy+110)+"px";
   world.riseSprite={img:S.pc,y:riseTy,x:0,ang:0,alpha:0,col:t.c};
   rs={final:r.tier,v:0,turns:Math.round(riseDur/1000*(1+r.tier*.25))+2,popped:false,skip:null,lastSign:1,landed:false};world.flybys=[];
-  setState("rise");riseT0=performance.now();world.cam=riseBase;camD=0;A.SFX.whoosh();
+  setState("rise");riseT0=performance.now();world.cam=riseBase;camD=0;A.setQuestion(false);A.SFX.whoosh();A.SFX.riseStart(riseDur+380);A.setRising(true,riseDur+380);
 }
 const PEAK=.68;
 const RISE_TAB=(()=>{const n=400,v=[],t=[0];for(let i=0;i<=n;i++){const p=i/n;v.push(p<PEAK?Math.pow(p/PEAK,2.2):.5+.5*Math.cos(Math.PI*(p-PEAK)/(1-PEAK)))}let s=0;for(let i=1;i<=n;i++){s+=(v[i]+v[i-1])/2;t.push(s)}return t.map(x=>x/s)})();
 const riseEase=p=>{const x=Math.max(0,Math.min(1,p))*(RISE_TAB.length-1),i=Math.floor(x),f=x-i;return i>=RISE_TAB.length-1?1:RISE_TAB[i]+(RISE_TAB[i+1]-RISE_TAB[i])*f};
 const REEL=["pc","al","bm","pg","ot"];
 function riseProgress(now){const el=now-riseT0,p=rm?1:Math.min(1,el/riseDur);if(!rs.skip)return [p,riseEase(p)];const q=Math.min(1,(now-rs.skip.t)/550),e=1-Math.pow(1-q,3);return [q>=1?1:rs.skip.p+(1-rs.skip.p)*e,rs.skip.f+(1-rs.skip.f)*e]}
-function skipRise(){if(state!=="rise"||!rs||rs.skip||rs.popped||performance.now()-riseT0<500)return;const [p,f]=riseProgress(performance.now());rs.skip={t:performance.now(),p,f};A.SFX.whoosh()}
+function skipRise(){if(state!=="rise"||!rs||rs.skip||rs.popped||performance.now()-riseT0<500)return;const [p,f]=riseProgress(performance.now());rs.skip={t:performance.now(),p,f};A.SFX.whoosh();A.SFX.riseSkip(930);A.setRiseLeft(930)}
 function riseTick(now){
   const el=now-riseT0,[p,f]=riseProgress(now);
   const newCam=riseBase+(riseTarget-riseBase)*f,vel=(newCam-world.cam)*world.SC;world.cam=newCam;
@@ -186,7 +186,7 @@ function riseTick(now){
     later(rm?0:380,reveal)}
 }
 function timeout(){
-  timerLive=false;run.timeUp();A.SFX.timesup();
+  timerLive=false;run.timeUp();A.setQuestion(false);A.SFX.timesup();
   later(400,()=>{
     setState("reveal");const rv=$("reveal");rv.classList.remove("go","sad");void rv.offsetWidth;rv.classList.add("go","sad");$("next").classList.remove("go");void $("next").offsetWidth;$("next").classList.add("go");$("rimg").src=S.url.miss;const rt=$("rt");rt.textContent="TIME'S UP";rt.style.color="#9fb3a8";stamp();
     $("ra").textContent="the clock beat him to it";$("rp").innerHTML="<b>+0 PTS</b> · $0 this round";$("rf").innerHTML="Even Alfred finished faster.";
@@ -197,6 +197,7 @@ function stamp(){const rt=$("rt");rt.classList.remove("stamp");void rt.offsetWid
 function reveal(){
   const r=run.cur,t=TIERS[r.tier],now=performance.now();
   world.tierLines=null;world.riseSprite=null;
+  A.SFX.riseStop();A.land();
   setState("reveal");world.cam=riseTarget;camD=0;const rv=$("reveal");rv.classList.remove("go");void rv.offsetWidth;rv.classList.add("go");$("next").classList.remove("go");void $("next").offsetWidth;$("next").classList.add("go");roll(run.score-r.pts,run.score);
   $("rimg").src=S.url[t.k];const rt=$("rt");rt.textContent=t.n;rt.style.color=t.c;stamp();
   const typedNorm=String(r.typed).toLowerCase().trim(),canon=r.answer[0];
@@ -210,7 +211,7 @@ function reveal(){
     later(450,()=>world.burst(innerWidth/2,innerHeight*.32,90,true));
   } else {
     A.SFX[["t_pocket","t_tech","t_allow","t_butler","t_prop"][r.tier]]();
-    later(r.tier===4?1200:600,()=>A.SFX.count());
+    later(r.tier===4?1200:600,()=>A.SFX.count(r.tier));
     if(r.tier>=3) shake(r.tier===4);
     if(r.tier>=2) later(200,()=>world.burst(innerWidth/2,innerHeight*.3,r.tier*10,false));
     world.rate=[.05,.05,.1,.16,.24][r.tier];
@@ -346,6 +347,7 @@ function frame(now){
     if(hot&&sec<lastTick&&sec>0&&!pausedAt){A.SFX.tick(sec===1)}lastTick=sec;
     if(left<=0&&!pausedAt){timeout()}
   }
+  if(state==="title"){const m=roadMax();if(!titleAlt&&world.camX>m*.7)titleAlt=true;else if(titleAlt&&world.camX<m*.45)titleAlt=false;A.titleMix(titleAlt)}else if(run&&state!=="results"&&state!=="replay")A.setAltitude(Math.min(world.cam,curAlt()));
   if(state==="rise"&&rs) riseTick(now);
   else {world.climb=0;world.climbV=0}
   if(rollS&&(state==="reveal"||state==="rise")){const q=Math.min(1,(now-rollS.t0)/rollS.d),e=1-Math.pow(1-q,3),v=rollS.a+(rollS.b-rollS.a)*e;$("sc").textContent=Math.round(v);$("nw").textContent=money(v);if(q>=1){rollS=null;bump()}}
