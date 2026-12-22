@@ -14,6 +14,9 @@ const $=id=>document.getElementById(id);
 const body=document.body;
 const MFR_URL="https://store.steampowered.com/app/3367820/My_Femboy_Roommate_Special_Weekend/";
 const ALT=7000/MAX_POINTS;
+const DIST=[35,55,160,330,560,950];
+const altOf=rs=>rs.reduce((s,r)=>s+(r.tier>=0?DIST[r.tier]*(r.vault?2:1):0),0);
+const curAlt=()=>run?altOf(run.all()):0;
 const LEVELS=[0,0,1,1,2,2,3,3,3];
 const store={get(k,d){try{const v=localStorage.getItem("oiat_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("oiat_"+k,JSON.stringify(v))}catch(e){}}};
 
@@ -97,7 +100,7 @@ function pips(){
   $("pl").textContent=run.isVault()?"THE VAULT · DOUBLE POINTS":`PROMPT ${run.i+1} OF 8`;
 }
 function countdown(){
-  setState("count");pips();moveCam(run.score*ALT,900);
+  setState("count");pips();moveCam(curAlt(),900);
   A.setLevel(LEVELS[run.i]);
   let n=3;const cpop=()=>{const c=$("cn");c.textContent=n;c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop")};cpop();A.SFX.countdown();
   const tick=()=>{n--;if(n>0){cpop();later(800,tick)}else prompt()};later(800,tick);
@@ -130,29 +133,32 @@ $("f").addEventListener("submit",e=>{e.preventDefault();if(state!=="prompt"||bod
 });
 function acceptMaybe(){const i=maybeIdx,txt=maybeText;hideToast();A.SFX.blip();run.confirm(i,txt);hit(txt)}
 
-const RISE_MS=[7500,9500,14500,20500,28000,39000];
+const RISE_MS=[5500,6000,7500,8500,9500,11000];
 let rs=null;
 function hit(typed){
   timerLive=false;const r=run.cur;const t=TIERS[r.tier];
-  riseBase=(run.score-r.pts)*ALT;riseTarget=run.score*ALT;
+  riseTarget=curAlt();riseBase=riseTarget-DIST[r.tier]*(r.vault?2:1);
   riseDur=rm?10:RISE_MS[r.tier];
   const mult=r.vault?2:1,H=innerHeight;
   riseTy=H*.15+80;riseOff=(H*world.AN-riseTy)/world.SC;
-  world.tierLines=TIERS.map((x,i)=>({...x,i,a:riseBase+x.p*mult*ALT+riseOff,passed:false,flash:0})).filter(x=>x.k!=="tc");
+  world.tierLines=TIERS.map((x,i)=>({...x,i,a:riseBase+DIST[i]*mult+riseOff,passed:false,flash:0})).filter(x=>x.k!=="tc");
   const cap=$("cap");cap.innerHTML=`<span>“${esc(r.answer[0]).toUpperCase()}”</span>`;cap.style.top=(riseTy+110)+"px";
   world.riseSprite={img:S.pc,y:riseTy,x:0,ang:0,alpha:0,col:t.c};
-  rs={final:r.tier,turns:Math.round(riseDur/1000*1.1)+2,popped:false,skip:null,lastSign:1,landed:false};world.flybys=[];
+  rs={final:r.tier,v:0,turns:Math.round(riseDur/1000*(1+r.tier*.25))+2,popped:false,skip:null,lastSign:1,landed:false};world.flybys=[];
   setState("rise");riseT0=performance.now();world.cam=riseBase;camD=0;A.SFX.whoosh();
 }
-const riseEase=p=>(1-Math.cos(Math.PI*p))/2;
+const PEAK=.68;
+const RISE_TAB=(()=>{const n=400,v=[],t=[0];for(let i=0;i<=n;i++){const p=i/n;v.push(p<PEAK?Math.pow(p/PEAK,2.2):.5+.5*Math.cos(Math.PI*(p-PEAK)/(1-PEAK)))}let s=0;for(let i=1;i<=n;i++){s+=(v[i]+v[i-1])/2;t.push(s)}return t.map(x=>x/s)})();
+const riseEase=p=>{const x=Math.max(0,Math.min(1,p))*(RISE_TAB.length-1),i=Math.floor(x),f=x-i;return i>=RISE_TAB.length-1?1:RISE_TAB[i]+(RISE_TAB[i+1]-RISE_TAB[i])*f};
 const REEL=["pc","al","bm","pg","ot"];
 function riseProgress(now){const el=now-riseT0,p=rm?1:Math.min(1,el/riseDur);if(!rs.skip)return [p,riseEase(p)];const q=Math.min(1,(now-rs.skip.t)/550),e=1-Math.pow(1-q,3);return [q>=1?1:rs.skip.p+(1-rs.skip.p)*e,rs.skip.f+(1-rs.skip.f)*e]}
 function skipRise(){if(state!=="rise"||!rs||rs.skip||rs.popped||performance.now()-riseT0<500)return;const [p,f]=riseProgress(performance.now());rs.skip={t:performance.now(),p,f};A.SFX.whoosh()}
 function riseTick(now){
   const el=now-riseT0,[p,f]=riseProgress(now);
-  world.cam=riseBase+(riseTarget-riseBase)*f;
+  const newCam=riseBase+(riseTarget-riseBase)*f,vel=(newCam-world.cam)*world.SC;world.cam=newCam;
   const env=Math.sin(Math.PI*Math.min(1,p));
-  world.climb=rs.popped?0:env*(.45+.55*rs.final/5)*(rs.skip?1.4:1);
+  rs.v=(rs.v||0)*.85+Math.max(0,vel)*.15;world.climbV=rs.popped?0:rs.v;
+  world.climb=rs.popped?0:Math.min(1.4,.12+rs.v/18)*Math.min(1,env*4);
   const rsp=world.riseSprite,t=el/1000;
   if(rsp){
     rsp.alpha=Math.min(1,el/220);
@@ -167,7 +173,7 @@ function riseTick(now){
     const cap=$("cap");cap.style.left=(innerWidth/2+rsp.x)+"px";cap.style.top=(rsp.y+110+Math.sin(t*2.3+1)*6)+"px";cap.style.transform=`translate(-50%,-50%) rotate(${(-rsp.tilt*.5).toFixed(3)}rad)`;
   }
   for(const l of world.tierLines||[]){if(!l.passed&&world.cam+riseOff>=l.a-0.5){l.passed=true;l.flash=now;A.SFX.pass(l.i)}}
-  if(p>=1&&!rs.popped){rs.popped=true;world.climb=0;if(rsp){rsp.img=S[TIERS[rs.final].k];rsp.ang=0;rsp.x=0;rsp.y=riseTy;rsp.tilt=0;rsp.pop=now}A.SFX.pop();
+  if(p>=1&&!rs.popped){rs.popped=true;world.climb=0;world.climbV=0;if(rsp){rsp.img=S[TIERS[rs.final].k];rsp.ang=0;rsp.x=0;rsp.y=riseTy;rsp.tilt=0;rsp.pop=now}A.SFX.pop();
     later(rm?0:380,reveal)}
 }
 function timeout(){
@@ -229,7 +235,7 @@ function vaultIntro(){
 function results(){
   setState("results");body.classList.remove("vault");A.playSong("victory");world.rate=.18;
   const sc=run.score,rs=run.all();
-  moveCam(sc*ALT,1500);
+  moveCam(curAlt(),1500);
   $("rhNo").textContent=`CLIMB #${store.get("climbs",1)} COMPLETE`;
   $("big").innerHTML=`${money(sc)}<small>${sc} of ${MAX_POINTS} pts</small>`;
   $("ptsfill").style.width="0";requestAnimationFrame(()=>requestAnimationFrame(()=>$("ptsfill").style.width=Math.min(100,sc/MAX_POINTS*100)+"%"));
@@ -281,7 +287,7 @@ $("replay").addEventListener("click",async()=>{
   }
   if(tok===rpTok&&state==="replay"){setState("results")}
 });
-$("rpSkip").addEventListener("click",()=>{rpTok++;setState("results");moveCam(run.score*ALT,600)});
+$("rpSkip").addEventListener("click",()=>{rpTok++;setState("results");moveCam(curAlt(),600)});
 
 /* ---------- easter egg clicks on the world ---------- */
 $("fx").addEventListener("click",e=>{
@@ -331,7 +337,7 @@ function frame(now){
     if(left<=0&&!pausedAt){timeout()}
   }
   if(state==="rise"&&rs) riseTick(now);
-  else world.climb=0;
+  else {world.climb=0;world.climbV=0}
   if(rollS&&(state==="reveal"||state==="rise")){const q=Math.min(1,(now-rollS.t0)/rollS.d),e=1-Math.pow(1-q,3),v=rollS.a+(rollS.b-rollS.a)*e;$("sc").textContent=Math.round(v);$("nw").textContent=money(v);if(q>=1){rollS=null;bump()}}
   else if(state==="rise"&&run&&run.cur)$("sc").textContent=run.score-run.cur.pts;
   world.draw(now,{state});world.partsTick(now,state);world.drawFx(now,{state});

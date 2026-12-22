@@ -87,11 +87,11 @@ const FONT={L:["1..","1..","1..","1..","111"],I:["111",".1.",".1.",".1.","111"],
 export class World{
   constructor(sky,fx,S){
     this.sky=sky;this.g=sky.getContext("2d");this.fx=fx;this.o=fx.getContext("2d");this.S=S;
-    this.PX=3;this.gxf=.27;this.SC=1.9;this.AN=0.62;this.cam=0;this.parts=[];this.burstParts=[];this.snow=[];this.rate=.22;
+    this.PX=3;this.gxf=.27;this.SC=7.6;this.AN=0.62;this.cam=0;this.parts=[];this.burstParts=[];this.snow=[];this.rate=.22;
     this.hits=[];this.cupLift=0;this.roachX=null;this.sprinklerGone=false;this.alfred=null;this.rmotion=false;this.december=new Date().getMonth()===11;
     this.tierLines=null;this.riseSprite=null;this.speed=0;
     const rnd=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(42);
-    this.clouds=[];for(let i=0;i<120;i++)this.clouds.push({a:120+i*62+rnd()*50,x:rnd(),w:18+rnd()*34,p:.75+rnd()*.4});
+    this.clouds=[];for(let i=0;i<420;i++)this.clouds.push({a:120+i*18+rnd()*14,x:rnd(),w:18+rnd()*34,p:.75+rnd()*.4});
     this.homes=[];for(let i=0;i<45;i++)this.homes.push({a:520+i*132,x:i%2?.06+rnd()*.2:.66+rnd()*.2,v:(rnd()*3)|0});
     this.stars=[];for(let i=0;i<170;i++)this.stars.push({x:rnd(),y:rnd(),t:rnd()*6});
     this.CAPS=[[.15,"── the garage roof (it's a prop)","l"],[.6,"the sprinkler man can't reach you now ──","r"],[1.2,"── chat is still asking for a phone","l"],[2,"Alfred parks the helicopter here ──","r"],[3,"── THE BUTLER ZONE","l"],[4.5,"homes 1 through 12 ──","r"],[6,"── the token is still not for sale","l"],[8,"THE CLOUD MANSIONS ──","r"],[11,"── 45 homes, none of them shared","l"],[14,"Greedy_T: officially recognized ──","r"],[18,"── THE STRATOSPHERE OF GREED","l"],[23,"still larping poor up here ──","r"],[28,"── SPACE. still not sharing.","l"],[33.6,"one in a trillion. a perfect climb ends here ──","r"]];
@@ -162,9 +162,9 @@ export class World{
     if(this.tagPos){o.font='bold 12px "JetBrains Mono", monospace';o.textAlign="center";o.fillStyle="#3a2208";o.fillText("BUY RAYMAN",this.tagPos.x,this.tagPos.y-4);o.fillText("999,999 pts",this.tagPos.x,this.tagPos.y+11)}
     // tier lines during rise
     // streaks rushing down past you while climbing
-    {const I=this.rmotion?0:(this.climb||0);this.streaks=this.streaks||[];let k=I*3.2;while(k>0){if(Math.random()<k)this.streaks.push({x:Math.random()*W,y:-60-Math.random()*H*.3,l:50+Math.random()*120+I*140,v:14+I*34+Math.random()*10,a:.18+Math.random()*.32});k--}
-      o.lineWidth=2;for(const s of this.streaks){s.y+=s.v*(.35+I*.65);o.strokeStyle=`rgba(255,255,255,${s.a*(.4+.6*I)})`;o.beginPath();o.moveTo(s.x,s.y);o.lineTo(s.x,s.y+s.l);o.stroke()}o.lineWidth=1;
-      this.streaks=this.streaks.filter(s=>s.y<H+20);if(this.streaks.length>260)this.streaks.splice(0,this.streaks.length-260)}
+    {const I=this.rmotion?0:(this.climb||0),V=this.climbV||0;this.streaks=this.streaks||[];let k=I*4;while(k>0){if(Math.random()<k)this.streaks.push({x:Math.random()*W,y:-60-Math.random()*H*.3,l:40+Math.random()*90+V*9,v:14+I*34+Math.random()*10,a:.18+Math.random()*.32});k--}
+      o.lineWidth=2;for(const s of this.streaks){s.y+=s.v*.25+V*1.4;o.strokeStyle=`rgba(255,255,255,${s.a*(.4+.6*I)})`;o.beginPath();o.moveTo(s.x,s.y);o.lineTo(s.x,s.y+s.l);o.stroke()}o.lineWidth=1;
+      this.streaks=this.streaks.filter(s=>s.y<H+20);if(this.streaks.length>320)this.streaks.splice(0,this.streaks.length-320)}
     // tier lines during the climb, flashing as they are passed
     if(this.tierLines){o.imageSmoothingEnabled=false;for(const t of this.tierLines){const y=this.ys(t.a);if(y<-20||y>H+20)continue;const fl=t.flash?Math.max(0,1-(now-t.flash)/600):0;
       o.setLineDash(fl?[]:[6,6]);o.lineWidth=1+fl*5;o.strokeStyle=fl?t.c:"rgba(230,240,255,.35)";o.beginPath();o.moveTo(W*.12,y);o.lineTo(W-260,y);o.stroke();o.setLineDash([]);o.lineWidth=1;
@@ -172,8 +172,8 @@ export class World{
       const s=S[t.k],ss=1.6*sc;o.drawImage(s,W-286-o.measureText(label).width-s.width*ss-6,y-8-s.height*ss+3,s.width*ss,s.height*ss)}}
     // the mystery token: spins and upgrades as it passes each line, then pops
     // things drifting past during the climb
-    {this.flybys=this.flybys||[];const I=this.climb||0;if(I>.05&&!this.rmotion&&Math.random()<.018+I*.02){const kinds=["bird","bird","bill","bar","balloon","plane"],k=kinds[Math.random()*kinds.length|0],dir=Math.random()<.5?1:-1;this.flybys.push({k,dir,x:dir>0?-80:W+80,y:H*(.05+Math.random()*.85),vx:dir*(1.2+Math.random()*2.4),ph:Math.random()*6,s:3+Math.random()*2})}
-      o.imageSmoothingEnabled=false;for(const f of this.flybys){f.x+=f.vx;f.y+=.6+I*3.2;f.ph+=.08;const yy=f.y+Math.sin(f.ph)*8;o.save();o.translate(f.x,yy);if(f.dir<0)o.scale(-1,1);
+    {this.flybys=this.flybys||[];const I=this.climb||0,V=this.climbV||0;if(I>.04&&!this.rmotion&&Math.random()<.02+I*.05){const kinds=["bird","bird","bill","bar","balloon","plane"],k=kinds[Math.random()*kinds.length|0],dir=Math.random()<.5?1:-1,top=V>6&&Math.random()<.7;this.flybys.push({k,dir,x:top?W*(.05+Math.random()*.9):dir>0?-80:W+80,y:top?-60:H*(.05+Math.random()*.85),vx:dir*(1.2+Math.random()*2.4),ph:Math.random()*6,s:3+Math.random()*2})}
+      o.imageSmoothingEnabled=false;for(const f of this.flybys){f.x+=f.vx;f.y+=.4+V*.55;f.ph+=.08;const yy=f.y+Math.sin(f.ph)*8;o.save();o.translate(f.x,yy);if(f.dir<0)o.scale(-1,1);
         if(f.k==="bird"){const up=Math.sin(f.ph*2)>0;o.fillStyle="#1d2433";const s=f.s;o.fillRect(-4*s,0,8*s,s);o.fillRect(-1*s,-s,2*s,s);if(up){o.fillRect(-4*s,-2*s,2*s,2*s);o.fillRect(2*s,-2*s,2*s,2*s)}else{o.fillRect(-4*s,s,2*s,s);o.fillRect(2*s,s,2*s,s)}}
         else if(f.k==="balloon"){const s=f.s;o.fillStyle="#3ddc84";o.fillRect(-3*s,-8*s,6*s,7*s);o.fillStyle="#9ff5c6";o.fillRect(-2*s,-7*s,s,2*s);o.fillStyle="#1d6b41";o.fillRect(-s/2,-1*s,s,6*s);o.font=`bold ${4*s}px monospace`;o.fillStyle="#0b3a22";o.textAlign="center";o.fillText("$",0,-3*s)}
         else if(f.k==="plane"){const s=f.s;o.fillStyle="#c9ffe0";o.beginPath();o.moveTo(-6*s,0);o.lineTo(6*s,-2*s);o.lineTo(-2*s,2*s);o.closePath();o.fill();o.fillStyle="#3ddc84";o.fillRect(-2*s,-s/2,4*s,s/2)}
