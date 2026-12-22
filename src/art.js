@@ -1,4 +1,4 @@
-import {SKY_STOPS,makeSkySprites,makeLandmarks,drawSky,roofRow} from "./sky.js";
+import {SKY_STOPS,makeSkySprites,makeLandmarks,drawSky,roofRow,biasPOI,resetPOI} from "./sky.js";
 import {makeMansion,drawMansion} from "./mansion.js";
 export function spr(w,h,fn){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");fn((a,b,col,ww=1,hh=1)=>{x.fillStyle=col;x.fillRect(a,b,ww,hh)},x);return c}
 
@@ -29,7 +29,7 @@ export function makeSprites(){
     cup:spr(6,7,P=>{P(0,0,"#d94a4a",6,1);P(0,1,"#e86a6a",6,5);P(1,1,"#f39a9a",1,5);P(0,6,"#a83232",6,1)}),
     desk:spr(16,8,P=>{P(0,0,"#8a5a32",16,2);P(0,0,"#a8743f",16,1);P(1,2,"#6b4424",2,6);P(13,2,"#6b4424",2,6);P(3,3,"#5b3418",10,1)}),
     hat:spr(16,10,P=>{P(0,7,"#f4f4f4",16,3);P(2,4,"#d32f2f",11,3);P(5,2,"#d32f2f",7,2);P(8,0,"#d32f2f",4,2);P(12,1,"#d32f2f",2,2);P(13,2,"#f4f4f4",3,3);P(3,4,"#e85050",4,1)}),
-    tag:spr(46,16,P=>{P(1,2,"#fff6c8",44,13);P(0,3,"#fff6c8",1,11);P(45,3,"#fff6c8",1,11);P(1,2,"#c99a2a",44,1);P(1,14,"#c99a2a",44,1);P(4,0,"#5b3418",1,3);P(41,0,"#5b3418",1,3)}),
+    tag:spr(46,16,P=>{P(1,2,"#fff6c8",44,13);P(0,3,"#fff6c8",1,11);P(45,3,"#fff6c8",1,11);P(1,2,"#c99a2a",44,1);P(1,14,"#c99a2a",44,1)}),
   };
   const hoodieGirl=(f,blink)=>spr(16,24,P=>{
     const H="#141418",HL="#34344a",SK="#f8d8c4",SD="#e8b8a0",HO="#1d1d24",HS="#0c0c10",HH="#30303c",PA="#3a3a48";
@@ -100,6 +100,8 @@ export class World{
     this.size();
   }
   size(){const W=innerWidth,H=innerHeight;this.W=W;this.H=H;this.lw=Math.ceil(W/this.PX);this.lh=Math.ceil(H/this.PX);this.sky.width=this.lw;this.sky.height=this.lh;const d=devicePixelRatio||1;this.fx.width=W*d;this.fx.height=H*d;this.o.setTransform(d,0,0,d,0,0)}
+  biasPOI(t,c){biasPOI(this,t,c)}
+  resetPOI(){resetPOI(this)}
   setZoom(px,gxf){ if(px===this.PX&&gxf===this.gxf) return; this.PX=px;this.gxf=gxf;this.parts=[];this.snow=[];this.size(); }
   ys(a,p=1){return this.H*this.AN-(a-this.cam)*this.SC*p}
   R(x,y,w,h,c){const g=this.g;g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -114,12 +116,12 @@ export class World{
     const sy=this.ys(560,.45)/PX;if(sy>-40&&sy<lh+40){const cx=lw*.8;for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++){const d=Math.hypot(x,y);if(d<=12)R(cx+x,sy+y,1,1,d>10.5?"#e7a52c":(x+y<-6?"#fff3b8":"#ffd25a"))}}
     for(const c of this.clouds){const y=this.ys(c.a,c.p)/PX;if(y<-12||y>lh+8)continue;g.globalAlpha=.95;this.cloud(c.x*lw-c.w/2,y,c.w,"#ffffff","#cfdcef")}g.globalAlpha=1;
     // buy rayman price tag drifting through the clouds
-    {const ty=this.ys(1450,.9)/PX;if(ty>-20&&ty<lh+20){const tx=((now/60)%(lw+120))-60;g.drawImage(S.tag,Math.round(tx),Math.round(ty));this.tagPos={x:(tx+23)*PX,y:(ty+8)*PX}}else this.tagPos=null}
+    {const ty=this.ys(1450,.9)/PX;if(ty>-20&&ty<lh+20){const pl=this.K.plane,tx=((now/60)%(lw+200))-160,bob=Math.round(Math.sin(now/500)*1.5),px=Math.round(tx+46+28),py=Math.round(ty-6+bob);for(let i=0;i<26;i++){const rx=Math.round(tx+46+i),rr=Math.round(ty+2+(py+pl.height*.55-ty-2)*(i/26)+Math.sin(i/26*Math.PI)*2);R(rx,rr,1,1,"#5b4a3a")}g.drawImage(S.tag,Math.round(tx),Math.round(ty));g.drawImage(pl,px,py);this.tagPos={x:(tx+23)*PX,y:(ty+8)*PX}}else this.tagPos=null}
     for(const m of this.homes){const y=this.ys(m.a,.92)/PX;if(y<-30||y>lh+10)continue;this.home(m.x*lw,y,m.v)}
     drawSky(this,now);
     const gy=this.ys(0)/PX;this.groundY=gy;
     this.camX+=(this.camXTo-this.camX)*.14;if(Math.abs(this.camXTo-this.camX)<.3)this.camX=this.camXTo;const cx=Math.round(this.camX);
-    {const ry=this.ys(0,.55)/PX;if(ry-40<lh&&ry>-10){if(!this.roofs||this.roofs.width<lw+60)this.roofs=roofRow(lw);g.drawImage(this.roofs,Math.round(-30-cx*.55),Math.round(ry-this.roofs.height+2))}}
+    {const ry=gy;if(ry-40<lh&&ry>-10){if(!this.roofs||this.roofs.width<lw+60)this.roofs=roofRow(lw);g.drawImage(this.roofs,Math.round(-30-cx*.55),Math.round(ry-this.roofs.height+2))}}
     if(gy<lh+40){R(0,gy,lw,lh-gy+2,"#1e1a24");R(0,gy,lw,3,"#3b3542");for(let x=0;x<lw;x+=14)R(x,gy+7,7,1,"#8a7a3a");for(let y=gy+14;y<lh;y+=6)R(0,y,lw,1,"#17141c");R(0,gy-2,lw,2,this.december?"#e8f2ff":"#4f8a3a");const gx0=lw*this.gxf-cx;g.drawImage(this.K.tree,Math.round(gx0+112),Math.round(gy-this.K.tree.height));drawMansion(g,this.M,lw-24-cx,gy,now,lw);this.garage(gx0,gy,now)}
   }
   garage(gx,gy,now){

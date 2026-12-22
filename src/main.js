@@ -92,7 +92,7 @@ for(let i=0;i<7;i++)chatLine();(function loop(){if(body.dataset.s==="title")chat
 $("rainBtn").addEventListener("click",()=>{startAudio();A.SFX.rain();const W=innerWidth;for(let i=0;i<6;i++)setTimeout(()=>world.burst(Math.random()*W,innerHeight*(.1+Math.random()*.35),50,Math.random()<.6),i*140);world.rate=2;setTimeout(()=>world.rate=.07,2500);const b=$("rainBtn");b.disabled=true;setTimeout(()=>b.disabled=false,2600)});
 
 function newRun(){
-  world.setZoom(3,.27);flash();
+  world.setZoom(3,.27);world.resetPOI();flash();
   run=new Run(bank);alfredDone=false;shownScore=0;$("sc").textContent="0";$("nw").textContent=money(0);
   store.set("climbs",store.get("climbs",0)+1);
   body.classList.remove("vault");
@@ -107,16 +107,17 @@ function pips(){
   $("pips").innerHTML=h;
   $("pl").textContent=run.isVault()?"THE VAULT · DOUBLE POINTS":`PROMPT ${run.i+1} OF ${run.rounds.length}`;
 }
+function fillPrompt(){const r=run.cur;
+  $("pn").textContent=run.isVault()?"THE VAULT · BONUS PROMPT · DOUBLE POINTS":`PROMPT ${run.i+1} OF ${run.rounds.length}`;
+  $("pq").textContent=r.q.prompt;$("pfoot").textContent=run.isVault()?"▲ land a One in a Trillion and the vault is yours ▲":"▲ rarer answers climb higher ▲";}
 function countdown(){
-  setState("count");pips();moveCam(curAlt(),900);
+  fillPrompt();setState("count");pips();moveCam(curAlt(),900);
   A.setLevel(Math.min(3,Math.floor(run.i*4/run.rounds.length)));
   let n=3;const cpop=()=>{const c=$("cn");c.textContent=n;c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop")};cpop();A.SFX.countdown();
   const tick=()=>{n--;if(n>0){cpop();later(800,tick)}else prompt()};later(800,tick);
 }
 function prompt(){
-  setState("prompt");const r=run.cur;
-  $("pn").textContent=run.isVault()?"THE VAULT · BONUS PROMPT · DOUBLE POINTS":`PROMPT ${run.i+1} OF ${run.rounds.length}`;
-  $("pq").textContent=r.q.prompt;$("pfoot").textContent=run.isVault()?"▲ land a One in a Trillion and the vault is yours ▲":"▲ rarer answers climb higher ▲";
+  setState("prompt");fillPrompt();
   const a=$("ans");a.value="";a.classList.remove("bad");hideToast();$("go").classList.remove("on");
   t0=performance.now();pausedAt=0;lastTick=99;timerLive=true;
   setTimeout(()=>a.focus(),30);
@@ -145,7 +146,7 @@ const RISE_MS=[5500,6000,7500,8500,9500,11000];
 let rs=null;
 function hit(typed){
   timerLive=false;const r=run.cur;const t=TIERS[r.tier];
-  riseTarget=curAlt();riseBase=riseTarget-DIST[r.tier]*(r.vault?2:1);
+  riseTarget=curAlt();riseBase=riseTarget-DIST[r.tier]*(r.vault?2:1);world.biasPOI(riseTarget,riseBase);
   riseDur=rm?10:RISE_MS[r.tier];
   const mult=r.vault?2:1,H=innerHeight;
   riseTy=H*.15+80;riseOff=(H*world.AN-riseTy)/world.SC;

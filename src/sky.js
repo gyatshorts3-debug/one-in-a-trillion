@@ -136,8 +136,8 @@ function partyBalloons(){return paint(26,40,P=>{const cols=[["#c0283e","#e8344e"
 function helicopter(){const mk=f=>paint(48,22,P=>{const body=["#1d2433","#2c3448","#3e4a66","#5a6a8a"];for(let y=6;y<18;y++)for(let x=16;x<38;x++){const d=Math.hypot((x-27)/11,(y-12)/6);if(d<=1)P(x,y,body[dq(1-d*.6-(y-6)/22,4,x,y)])}
   P(29,8,"#8fd0ff",6,5);P(30,8,"#d8f4ff",2,2);P(2,10,"#2c3448",16,3);P(0,6,"#2c3448",3,7);P(1,5,"#c0283e",2,2);P(20,19,"#5a6a8a",16,1);P(22,18,"#5a6a8a",1,2);P(33,18,"#5a6a8a",1,2);P(26,4,"#2c3448",2,3);
   const rot=f?[[6,4],[46,4]]:[[12,4],[40,4]];P(rot[0][0],3,"#9aa6b8",rot[1][0]-rot[0][0],1);P(0,f?4:9,"#9aa6b8",1,5-(f?0:3));text(P,"$",17,9,"#ffcf4a")});return [mk(0),mk(1)]}
-function earthCap(lw){const R=lw*1.25,h=150,w=lw;return paint(w,h,P=>{const cx=w/2,cy=R+28;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const d=Math.hypot(x-cx,y-cy);if(d>R+10)continue;
-    if(d>R){const v=1-(d-R)/10;const i=dq(v,3,x,y);if(i>0)P(x,y,i===2?"#7ad8ff":"#2a6ad0");continue}
+function earthCap(lw,rm=1.25){const R=lw*rm,h=150,w=lw;return paint(w,h,P=>{const cx=w/2,cy=R+28;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const d=Math.hypot(x-cx,y-cy);if(d>R+26)continue;
+    if(d>R){const v=Math.pow(1-(d-R)/26,1.6);const i=dq(v,5,x,y);if(i>0)P(x,y,["","#16305e","#1e4a8e","#2a6ad0","#4aa0ee","#8ae0ff"][i]);continue}
     const land=fbm(x*.03,y*.06,55,4)>.56,cloud=fbm(x*.05+9,y*.09,66,3)>.6;const shade=1-(y/h)*.55;let col;
     if(cloud)col=["#9aa8c0","#d8e0ec","#ffffff"][dq(shade,3,x,y)];else if(land)col=["#2a4a1e","#3f6e2a","#6a8a3a","#a89060"][dq(shade*.9,4,x,y)];else col=["#0a2a6a","#123c8a","#1c56b0","#2a6ad0"][dq(shade,4,x,y)];
     if(d>R-2)col="#9ae4ff";P(x,y,col)}})}
@@ -207,10 +207,15 @@ export function drawSky(w,now){
   const at=(img,x,y)=>g.drawImage(img,Math.round(x-img.width/2),Math.round(y-img.height/2));
   const t=now/1000,cam=w.cam,sx=w.camX||0;
   // edge of space: earth curve sinking below as you climb
-  if(cam>7000&&cam<12500){if(!w.earth||w.earth.width!==lw)w.earth=earthCap(lw);const k=(cam-7000)/5500;const y=lh-w.earth.height*(1-k)*1.05+k*60;if(y<lh)g.drawImage(w.earth,0,Math.round(y))}
+  {const RM=[9,5.5,3.6,2.5,1.8,1.25];if(!w.earthF||w.earthLw!==lw){w.earthF=[];w.earthLw=lw}
+   if(cam>2500&&w.earthF.length<RM.length)w.earthF.push(earthCap(lw,RM[w.earthF.length]));
+   if(cam>5600&&cam<12500){while(w.earthF.length<RM.length)w.earthF.push(earthCap(lw,RM[w.earthF.length]));let img,y;
+    if(cam<7400){const e=(cam-5600)/1800,ee=e*e*(3-2*e);img=w.earthF[Math.min(5,Math.floor(ee*6))];y=lh-img.height*1.05*ee}
+    else{img=w.earthF[5];const k=(cam-7400)/5100;y=lh-img.height*(1-k)*1.05+k*60}
+    if(y<lh)g.drawImage(img,0,Math.round(y))}}
   // binary search the first visible landmark
   const span=(lh*PX/w.SC)/.4+200,lo=cam-span,hi=cam+span;let i=0,j=w.L.length;while(i<j){const m=(i+j)>>1;if(w.L[m].a<lo)i=m+1;else j=m}
-  for(;i<w.L.length;i++){const m=w.L[i];if(m.a>hi)break;const y=w.ys(m.a,m.p)/PX;if(y<-140||y>lh+140)continue;const x=m.x*lw-sx*m.p*.25,ph=m.a*.013;
+  for(;i<w.L.length;i++){const m=w.L[i];if(m.a>hi)break;if(m.skip)continue;const y=w.ys(m.a,m.p)/PX;if(y<-140||y>lh+140)continue;const x=m.x*lw-sx*m.p*.25,ph=m.a*.013;
     switch(m.k){
       case "flock":for(let q=0;q<4;q++)at(K.bird[((now/150|0)+q)%2],x+q*10+Math.round(Math.sin(t+q+ph)*2),y+(q%2)*5);break;
       case "bill":at(((now/400+m.v)|0)%2?K.bill:K.billF,x,y+Math.round(Math.sin(t*2+ph)*2));break;
@@ -254,3 +259,17 @@ export function drawSky(w,now){
   }
 }
 function flipX_(w,img){w._flip=w._flip||new Map();if(!w._flip.has(img))w._flip.set(img,flipX(img));return w._flip.get(img)}
+
+// make sure the big landmark of the band you land in is on screen when you land
+const SMALL=new Set(["planet","roach","succ","asteroid","comet","bar","sat","coinf","barf","geese","blimp","cloud","jet","goldneb","nebula"]);
+const POIS=[["sunset",3400,5200,.8],["moon",10500,14500,.83],["mars",14500,17000,.17],["jupiter",17000,21500,.16],["saturn",21500,26000,.83],["galaxy",30000,42000,.18],["hole",42000,49000,.17],["trillion",49000,60000,.83]];
+export function resetPOI(w){for(const m of w.L){m.skip=false;if(m.a0!==undefined){m.a=m.a0;m.x=m.x0}}w.L.sort((a,b)=>a.a-b.a)}
+export function biasPOI(w,target,startCam){const H=w.H,SC=w.SC;let moved=false;
+  for(const [k,lo,hi,x] of POIS){if(target<lo||target>=hi)continue;const m=w.L.find(q=>q.k===k);if(!m)continue;
+    if(m.a0===undefined){m.a0=m.a;m.x0=m.x}
+    const seenNow=Math.abs(m.a-startCam)*SC*m.p<H*.9,ya=target+(H*w.AN-H*.42)/(SC*m.p);
+    if(Math.abs(m.a-ya)*SC*m.p<H*.3||seenNow)continue;
+    const d=ya-m.a;m.a=ya;m.x=x;moved=true;
+    for(const q of w.L){if(q===m||!SMALL.has(q.k))continue;if(Math.abs((q.a-target)*q.p-(ya-target)*m.p)*SC<H*.3&&Math.abs(q.x-x)<.22)q.skip=true}
+    if(k==="jupiter"){const wr=w.L.find(q=>q.k==="wreck");if(wr){if(wr.a0===undefined){wr.a0=wr.a;wr.x0=wr.x}wr.a+=d;wr.x=x<.5?.7:.3}}}
+  if(moved)w.L.sort((a,b)=>a.a-b.a)}

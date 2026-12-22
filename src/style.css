@@ -21,7 +21,7 @@ body.big-shake{animation:bshake .8s}
 body.rm,body.rm *{animation:none!important;transition:none!important}
 
 body[data-s=boot] #boot,body[data-s=title] #title,body[data-s=count] #count,
-body[data-s=prompt] #prompt,body[data-s=prompt] #bar,body[data-s=rise] #cap,body[data-s=reveal] #reveal,body[data-s=reveal] #next,
+body[data-s=prompt] #prompt,body[data-s=count] #prompt,body[data-s=prompt] #bar,body[data-s=rise] #cap,body[data-s=reveal] #reveal,body[data-s=reveal] #next,
 body[data-s=vaultIntro] #vaultIntro,body[data-s=results] #results,body[data-s=replay] #replayBox{display:block}
 body[data-s=count] #hud,body[data-s=prompt] #hud,body[data-s=rise] #hud,body[data-s=reveal] #hud,body[data-s=vaultIntro] #hud,body[data-s=replay] #hud{display:flex}
 body.menu #menu{display:flex}
