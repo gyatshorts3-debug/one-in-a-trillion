@@ -171,10 +171,19 @@ export class World{
       const sc=1+fl*.5;o.font=`bold ${Math.round(15*sc)}px "JetBrains Mono", monospace`;o.textAlign="right";const label=(t.passed?"✓ ":"")+t.n+" · "+t.p;o.lineWidth=4;o.strokeStyle="rgba(6,12,10,.85)";o.strokeText(label,W-280,y-8);o.lineWidth=1;o.fillStyle=t.c;o.fillText(label,W-280,y-8);
       const s=S[t.k],ss=1.6*sc;o.drawImage(s,W-286-o.measureText(label).width-s.width*ss-6,y-8-s.height*ss+3,s.width*ss,s.height*ss)}}
     // the mystery token: spins and upgrades as it passes each line, then pops
-    if(this.riseSprite){o.imageSmoothingEnabled=false;const r=this.riseSprite,img=r.img,scale=120/img.height,sx=this.rmotion?1:Math.cos(r.ang||0),cy=r.y;
+    // things drifting past during the climb
+    {this.flybys=this.flybys||[];const I=this.climb||0;if(I>.05&&!this.rmotion&&Math.random()<.018+I*.02){const kinds=["bird","bird","bill","bar","balloon","plane"],k=kinds[Math.random()*kinds.length|0],dir=Math.random()<.5?1:-1;this.flybys.push({k,dir,x:dir>0?-80:W+80,y:H*(.05+Math.random()*.85),vx:dir*(1.2+Math.random()*2.4),ph:Math.random()*6,s:3+Math.random()*2})}
+      o.imageSmoothingEnabled=false;for(const f of this.flybys){f.x+=f.vx;f.y+=.6+I*3.2;f.ph+=.08;const yy=f.y+Math.sin(f.ph)*8;o.save();o.translate(f.x,yy);if(f.dir<0)o.scale(-1,1);
+        if(f.k==="bird"){const up=Math.sin(f.ph*2)>0;o.fillStyle="#1d2433";const s=f.s;o.fillRect(-4*s,0,8*s,s);o.fillRect(-1*s,-s,2*s,s);if(up){o.fillRect(-4*s,-2*s,2*s,2*s);o.fillRect(2*s,-2*s,2*s,2*s)}else{o.fillRect(-4*s,s,2*s,s);o.fillRect(2*s,s,2*s,s)}}
+        else if(f.k==="balloon"){const s=f.s;o.fillStyle="#3ddc84";o.fillRect(-3*s,-8*s,6*s,7*s);o.fillStyle="#9ff5c6";o.fillRect(-2*s,-7*s,s,2*s);o.fillStyle="#1d6b41";o.fillRect(-s/2,-1*s,s,6*s);o.font=`bold ${4*s}px monospace`;o.fillStyle="#0b3a22";o.textAlign="center";o.fillText("$",0,-3*s)}
+        else if(f.k==="plane"){const s=f.s;o.fillStyle="#c9ffe0";o.beginPath();o.moveTo(-6*s,0);o.lineTo(6*s,-2*s);o.lineTo(-2*s,2*s);o.closePath();o.fill();o.fillStyle="#3ddc84";o.fillRect(-2*s,-s/2,4*s,s/2)}
+        else{const img=f.k==="bill"?S.al:S.pg,sc=f.s*.9;o.rotate(Math.sin(f.ph)*.3);o.drawImage(img,-img.width*sc/2,-img.height*sc/2,img.width*sc,img.height*sc)}
+        o.restore()}this.flybys=this.flybys.filter(f=>f.x>-120&&f.x<W+120&&f.y<H+60)}
+    if(this.riseSprite){o.imageSmoothingEnabled=false;const r=this.riseSprite,img=r.img,scale=120/img.height,sx=this.rmotion?1:Math.cos(r.ang||0),cy=r.y,cx=W/2+(r.x||0);
       const w=img.width*scale,h=img.height*scale,sxx=Math.abs(sx)<.1?.1*Math.sign(sx||1):sx;
-      if(r.pop){const q=Math.min(1,(now-r.pop)/700);o.globalAlpha=.55*(1-q);o.fillStyle=r.col||"#fff";o.beginPath();o.arc(W/2,cy,70+q*170,0,Math.PI*2);o.fill();o.globalAlpha=1}
-      o.globalAlpha=r.alpha===undefined?1:r.alpha;o.save();o.translate(W/2,cy);o.scale(sxx,1);if(sxx<0){o.filter="brightness(.55)"}o.drawImage(img,-w/2,-h/2,w,h);o.restore();o.filter="none";o.globalAlpha=1}
+      if(r.pop){const q=Math.min(1,(now-r.pop)/700);o.globalAlpha=.55*(1-q);o.fillStyle=r.col||"#fff";o.beginPath();o.arc(cx,cy,70+q*170,0,Math.PI*2);o.fill();o.globalAlpha=1}
+      if(!r.pop&&this.climb>.05){o.globalAlpha=Math.min(.5,this.climb);o.fillStyle="#fff7c4";for(let i=1;i<=5;i++){o.globalAlpha=Math.min(.5,this.climb)*(1-i/6);o.fillRect(cx-6+Math.sin(now/90+i)*4,cy+h/2+i*16,12-i*1.5,10)}o.globalAlpha=1}
+      o.globalAlpha=r.alpha===undefined?1:r.alpha;o.save();o.translate(cx,cy);o.rotate(r.tilt||0);o.scale(sxx,1);if(sxx<0){o.filter="brightness(.55)"}o.drawImage(img,-w/2,-h/2,w,h);o.restore();o.filter="none";o.globalAlpha=1}
     // alfred walks the bottom of the screen polishing a coin
     if(this.alfred){const a=this.alfred,t=(now-a.t0)/1000,x=-80+t*140,sc=4,f=(now/220|0)%2;if(x>W+80)this.alfred=null;else{o.imageSmoothingEnabled=false;o.drawImage(S.alfred[f],x,H-22*sc-14,14*sc,22*sc);if((now/300|0)%2){o.fillStyle="#fff6c8";o.fillRect(x+13*sc,H-22*sc-14+10*sc,3,3)}o.font='13px "JetBrains Mono", monospace';o.textAlign="left";o.fillStyle="rgba(0,0,0,.5)";const msg="Alfred: polishing the first trillion, sir.";const mw=o.measureText(msg).width+12;o.fillRect(x+60,H-22*sc-30,mw,20);o.fillStyle="#fff";o.fillText(msg,x+66,H-22*sc-15)}}
     // burst particles

@@ -130,7 +130,7 @@ $("f").addEventListener("submit",e=>{e.preventDefault();if(state!=="prompt"||bod
 });
 function acceptMaybe(){const i=maybeIdx,txt=maybeText;hideToast();A.SFX.blip();run.confirm(i,txt);hit(txt)}
 
-const RISE_MS=[1500,1900,2900,4100,5600,7800];
+const RISE_MS=[7500,9500,14500,20500,28000,39000];
 let rs=null;
 function hit(typed){
   timerLive=false;const r=run.cur;const t=TIERS[r.tier];
@@ -140,19 +140,34 @@ function hit(typed){
   riseTy=H*.15+80;riseOff=(H*world.AN-riseTy)/world.SC;
   world.tierLines=TIERS.map((x,i)=>({...x,i,a:riseBase+x.p*mult*ALT+riseOff,passed:false,flash:0})).filter(x=>x.k!=="tc");
   const cap=$("cap");cap.innerHTML=`<span>“${esc(r.answer[0]).toUpperCase()}”</span>`;cap.style.top=(riseTy+110)+"px";
-  world.riseSprite={img:S.pc,y:riseTy,ang:0,alpha:0,col:t.c};
-  rs={final:r.tier,turns:2+r.tier,popped:false};
+  world.riseSprite={img:S.pc,y:riseTy,x:0,ang:0,alpha:0,col:t.c};
+  rs={final:r.tier,turns:Math.round(riseDur/1000*1.1)+2,popped:false,skip:null,lastSign:1,landed:false};world.flybys=[];
   setState("rise");riseT0=performance.now();world.cam=riseBase;camD=0;A.SFX.whoosh();
 }
 const riseEase=p=>(1-Math.cos(Math.PI*p))/2;
+const REEL=["pc","al","bm","pg","ot"];
+function riseProgress(now){const el=now-riseT0,p=rm?1:Math.min(1,el/riseDur);if(!rs.skip)return [p,riseEase(p)];const q=Math.min(1,(now-rs.skip.t)/550),e=1-Math.pow(1-q,3);return [q>=1?1:rs.skip.p+(1-rs.skip.p)*e,rs.skip.f+(1-rs.skip.f)*e]}
+function skipRise(){if(state!=="rise"||!rs||rs.skip||rs.popped||performance.now()-riseT0<500)return;const [p,f]=riseProgress(performance.now());rs.skip={t:performance.now(),p,f};A.SFX.whoosh()}
 function riseTick(now){
-  const el=now-riseT0,p=rm?1:Math.min(1,el/riseDur),f=riseEase(p);
+  const el=now-riseT0,[p,f]=riseProgress(now);
   world.cam=riseBase+(riseTarget-riseBase)*f;
-  world.climb=rs.popped?0:Math.sin(Math.PI*p)*(.45+.55*rs.final/5);
-  const rsp=world.riseSprite;
-  if(rsp){rsp.alpha=Math.min(1,el/220);rsp.ang=rs.turns*2*Math.PI*(1-Math.pow(1-p,2))}
-  for(const l of world.tierLines||[]){if(!l.passed&&world.cam+riseOff>=l.a-0.5){l.passed=true;l.flash=now;if(rsp)rsp.img=S[l.k];A.SFX.pass(l.i)}}
-  if(p>=1&&!rs.popped){rs.popped=true;world.climb=0;if(rsp){rsp.img=S[TIERS[rs.final].k];rsp.ang=0;rsp.pop=now}A.SFX.pop();
+  const env=Math.sin(Math.PI*Math.min(1,p));
+  world.climb=rs.popped?0:env*(.45+.55*rs.final/5)*(rs.skip?1.4:1);
+  const rsp=world.riseSprite,t=el/1000;
+  if(rsp){
+    rsp.alpha=Math.min(1,el/220);
+    rsp.ang=rs.turns*2*Math.PI*f;
+    rsp.x=env*(Math.sin(t*1.1)*innerWidth*.11+Math.sin(t*2.7)*28);
+    rsp.y=riseTy+env*Math.sin(t*1.9)*18;
+    rsp.tilt=env*Math.cos(t*1.1)*.18;
+    const remain=rs.turns*2*Math.PI*(1-f),sg=Math.sign(Math.cos(rsp.ang))||1;
+    if(remain<Math.PI*.5){if(!rs.landed){rs.landed=true;rsp.img=S[TIERS[rs.final].k]}}
+    else if(sg!==rs.lastSign){let k;do{k=REEL[Math.random()*REEL.length|0]}while(S[k]===rsp.img);rsp.img=S[k];A.SFX.click()}
+    rs.lastSign=sg;
+    const cap=$("cap");cap.style.left=(innerWidth/2+rsp.x)+"px";cap.style.top=(rsp.y+110+Math.sin(t*2.3+1)*6)+"px";cap.style.transform=`translate(-50%,-50%) rotate(${(-rsp.tilt*.5).toFixed(3)}rad)`;
+  }
+  for(const l of world.tierLines||[]){if(!l.passed&&world.cam+riseOff>=l.a-0.5){l.passed=true;l.flash=now;A.SFX.pass(l.i)}}
+  if(p>=1&&!rs.popped){rs.popped=true;world.climb=0;if(rsp){rsp.img=S[TIERS[rs.final].k];rsp.ang=0;rsp.x=0;rsp.y=riseTy;rsp.tilt=0;rsp.pop=now}A.SFX.pop();
     later(rm?0:380,reveal)}
 }
 function timeout(){
@@ -288,9 +303,11 @@ function toggleMenu(open){
   body.classList.toggle("menu",open);
   if(state==="prompt"){if(open)pausedAt=performance.now();else{t0+=performance.now()-pausedAt;pausedAt=0;$("ans").focus()}}
 }
+addEventListener("pointerdown",e=>{if(state==="rise"&&!body.classList.contains("menu"))skipRise()});
 addEventListener("keydown",e=>{
   if(e.key==="Escape"){if(body.classList.contains("modal")){body.classList.remove("modal");return}e.preventDefault();toggleMenu();return}
   if(body.classList.contains("menu"))return;
+  if((e.key===" "||e.key==="Enter")&&state==="rise"){e.preventDefault();skipRise();return}
   if(e.key==="Enter"&&state==="reveal"){e.preventDefault();if(performance.now()-revealAt>700)$("next").click()}
   if(e.key==="Enter"&&state==="title"&&document.activeElement===document.body){$("start").click()}
 });
