@@ -1,6 +1,6 @@
 import {buildIndex,judge,TIER_PTS} from "./match.js";
 
-export const ROUND_SECONDS=25;
+export const ROUND_SECONDS=35;
 export const MAX_POINTS=800;
 export const TOP_WORTH=34;
 export const worthOf=pts=>pts/MAX_POINTS*TOP_WORTH;
