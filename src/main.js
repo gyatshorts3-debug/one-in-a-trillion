@@ -14,7 +14,7 @@ const $=id=>document.getElementById(id);
 const body=document.body;
 const MFR_URL="https://store.steampowered.com/app/3367820/My_Femboy_Roommate_Special_Weekend/";
 const ALT=7000/MAX_POINTS;
-const DIST=[35,55,160,330,560,950];
+const DIST=[35,70,430,1420,3550,8500];
 const altOf=rs=>rs.reduce((s,r)=>s+(r.tier>=0?DIST[r.tier]*(r.vault?2:1):0),0);
 const curAlt=()=>run?altOf(run.all()):0;
 const LEVELS=[0,0,1,1,2,2,3,3,3];
