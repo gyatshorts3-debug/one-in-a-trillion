@@ -156,18 +156,20 @@ function hit(typed){
   const cap=$("cap");cap.innerHTML=`<span>“${esc(r.answer[0]).toUpperCase()}”</span>`;cap.style.top=(riseTy+110)+"px";
   world.riseSprite={img:S.pc,y:riseTy,x:0,ang:0,alpha:0,col:t.c};
   rs={final:r.tier,v:0,turns:Math.round(riseDur/1000*(1+r.tier*.25))+2,popped:false,skip:null,lastSign:1,landed:false};world.flybys=[];
-  setState("rise");riseT0=performance.now();world.cam=riseBase;camD=0;A.setQuestion(false);A.SFX.whoosh();A.SFX.riseStart(riseDur+380);A.setRising(true,riseDur+380);
+  setState("rise");riseT0=performance.now();world.cam=riseBase;camD=0;A.setQuestion(false);A.SFX.whoosh();A.SFX.riseStart(r.tier);A.setRising(true,riseDur+380);
 }
 const PEAK=.68;
 const RISE_TAB=(()=>{const n=400,v=[],t=[0];for(let i=0;i<=n;i++){const p=i/n;v.push(p<PEAK?Math.pow(p/PEAK,2.2):.5+.5*Math.cos(Math.PI*(p-PEAK)/(1-PEAK)))}let s=0;for(let i=1;i<=n;i++){s+=(v[i]+v[i-1])/2;t.push(s)}return t.map(x=>x/s)})();
 const riseEase=p=>{const x=Math.max(0,Math.min(1,p))*(RISE_TAB.length-1),i=Math.floor(x),f=x-i;return i>=RISE_TAB.length-1?1:RISE_TAB[i]+(RISE_TAB[i+1]-RISE_TAB[i])*f};
+const riseSpeed=p=>p<PEAK?Math.pow(p/PEAK,2.2):.5+.5*Math.cos(Math.PI*(p-PEAK)/(1-PEAK));
 const REEL=["pc","al","bm","pg","ot"];
 function riseProgress(now){const el=now-riseT0,p=rm?1:Math.min(1,el/riseDur);if(!rs.skip)return [p,riseEase(p)];const q=Math.min(1,(now-rs.skip.t)/550),e=1-Math.pow(1-q,3);return [q>=1?1:rs.skip.p+(1-rs.skip.p)*e,rs.skip.f+(1-rs.skip.f)*e]}
-function skipRise(){if(state!=="rise"||!rs||rs.skip||rs.popped||performance.now()-riseT0<500)return;const [p,f]=riseProgress(performance.now());rs.skip={t:performance.now(),p,f};A.SFX.whoosh();A.SFX.riseSkip(930);A.setRiseLeft(930)}
+function skipRise(){if(state!=="rise"||!rs||rs.skip||rs.popped||performance.now()-riseT0<500)return;const [p,f]=riseProgress(performance.now());rs.skip={t:performance.now(),p,f};A.SFX.whoosh();A.setRiseLeft(930)}
 function riseTick(now){
   const el=now-riseT0,[p,f]=riseProgress(now);
   const newCam=riseBase+(riseTarget-riseBase)*f,vel=(newCam-world.cam)*world.SC;world.cam=newCam;
   const env=Math.sin(Math.PI*Math.min(1,p));
+  if(!rs.popped)A.SFX.riseDrive(rs.skip?Math.min(1.2,1.5*Math.pow(1-Math.min(1,(now-rs.skip.t)/550),2)):riseSpeed(p),f);
   rs.v=(rs.v||0)*.85+Math.max(0,vel)*.15;world.climbV=rs.popped?0:rs.v;
   world.climb=rs.popped?0:Math.min(1.4,.12+rs.v/18)*Math.min(1,env*4);
   const rsp=world.riseSprite,t=el/1000;
@@ -199,7 +201,7 @@ function stamp(){const rt=$("rt");rt.classList.remove("stamp");void rt.offsetWid
 function reveal(){
   const r=run.cur,t=TIERS[r.tier],now=performance.now();
   world.tierLines=null;world.riseSprite=null;
-  A.SFX.riseStop();A.land();
+  A.SFX.riseStop();A.land();A.landStage(riseTarget);
   setState("reveal");world.cam=riseTarget;camD=0;const rv=$("reveal");rv.classList.remove("go");void rv.offsetWidth;rv.classList.add("go");$("next").classList.remove("go");void $("next").offsetWidth;$("next").classList.add("go");roll(run.score-r.pts,run.score);
   $("rimg").src=S.url[t.k];const rt=$("rt");rt.textContent=t.n;rt.style.color=t.c;stamp();
   const typedNorm=String(r.typed).toLowerCase().trim(),canon=r.answer[0];
@@ -349,7 +351,7 @@ function frame(now){
     if(hot&&sec<lastTick&&sec>0&&!pausedAt){A.SFX.tick(sec===1)}lastTick=sec;
     if(left<=0&&!pausedAt){timeout()}
   }
-  if(state==="title"){const m=roadMax();if(!titleAlt&&world.camX>m*.7)titleAlt=true;else if(titleAlt&&world.camX<m*.45)titleAlt=false;A.titleMix(titleAlt)}else if(run&&state!=="results"&&state!=="replay")A.setAltitude(Math.min(world.cam,curAlt()));
+  if(state==="title"){const m=roadMax();if(!titleAlt&&world.camX>m*.7)titleAlt=true;else if(titleAlt&&world.camX<m*.45)titleAlt=false;A.titleMix(titleAlt)}else if(run&&state!=="results"&&state!=="replay"&&state!=="rise")A.setAltitude(Math.min(world.cam,curAlt()));
   if(state==="rise"&&rs) riseTick(now);
   else {world.climb=0;world.climbV=0}
   if(rollS&&(state==="reveal"||state==="rise")){const q=Math.min(1,(now-rollS.t0)/rollS.d),e=1-Math.pow(1-q,3),v=rollS.a+(rollS.b-rollS.a)*e;$("sc").textContent=Math.round(v);$("nw").textContent=money(v);if(q>=1){rollS=null;bump()}}
