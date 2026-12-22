@@ -46,12 +46,14 @@ function shake(big){if(rm)return;body.classList.remove("shake","big-shake");void
 function flash(){if(rm)return;const f=$("flash");f.style.transition="none";f.style.opacity=".85";requestAnimationFrame(()=>{f.style.transition="opacity .6s";f.style.opacity="0"})}
 
 function startAudio(){
-  if(audioOn) return; audioOn=true; A.init(); A.setVolumes(vol.m/100,vol.s/100);
+  if(audioOn){ A.resume(); return; } audioOn=true; A.init(); A.resume(); A.setVolumes(vol.m/100,vol.s/100);
   $("sndHint").textContent="🔊 SOUND ON";
   if(state==="title") A.playSong("title");
 }
 addEventListener("pointerdown",startAudio,{capture:true});
 addEventListener("keydown",startAudio,{capture:true});
+addEventListener("click",startAudio,{capture:true});
+addEventListener("touchend",startAudio,{capture:true});
 
 /* ---------- boot ---------- */
 async function boot(){
@@ -181,7 +183,7 @@ function riseTick(now){
     rs.lastSign=sg;
     const cap=$("cap");cap.style.left=(innerWidth/2+rsp.x)+"px";cap.style.top=(rsp.y+110+Math.sin(t*2.3+1)*6)+"px";cap.style.transform=`translate(-50%,-50%) rotate(${(-rsp.tilt*.5).toFixed(3)}rad)`;
   }
-  for(const l of world.tierLines||[]){if(!l.passed&&world.cam+riseOff>=l.a-0.5){l.passed=true;l.flash=now;A.SFX.pass(l.i)}}
+  {let hi=-1;for(const l of world.tierLines||[]){if(!l.passed&&world.cam+riseOff>=l.a-0.5){l.passed=true;l.flash=now;if(rm)hi=Math.max(hi,l.i);else A.SFX.pass(l.i)}}if(hi>=0)A.SFX.pass(hi)}
   if(p>=1&&!rs.popped){rs.popped=true;world.climb=0;world.climbV=0;if(rsp){rsp.img=S[TIERS[rs.final].k];rsp.ang=0;rsp.x=0;rsp.y=riseTy;rsp.tilt=0;rsp.pop=now}A.SFX.pop();
     later(rm?0:380,reveal)}
 }
