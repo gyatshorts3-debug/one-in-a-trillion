@@ -137,11 +137,20 @@ export function spotSprites(){
   return {lamp,bike,mbox,keep,stand}}
 
 // drawn each frame: the chosen thing in the tree's spot
-export function drawSpot(R,g,K,kind,x,by,now){const t=now/1000;
+export function drawSpot(R,g,K,kind,x,by,now,state={}){const t=now/1000;
   if(kind==="bike"){g.drawImage(K.lamp,x+10,by-46);g.drawImage(K.bike,x-8,by-16);return}
   if(kind==="mailbox"){g.drawImage(K.mbox,x+4,by-32);return}
-  if(kind==="sprinkler"){R(x-6,by-3,56,3,"#3a8040");for(let k=-6;k<50;k+=2)R(x+k,by-4-((k*7)%3===0?1:0),1,1,"#57a04a");R(x+21,by-6,3,3,"#5a5a5a");R(x+22,by-7,1,1,"#9aa0aa");
-    const sweep=Math.sin(t*1.1)*.85;for(let j=0;j<5;j++){const ang=-Math.PI/2+sweep+(j-2)*.09;const vx=Math.cos(ang),vy=Math.sin(ang);for(let i=0;i<14;i++){const p=((i/14)+t*1.2+j*.13)%1;const d=p*26;const px=x+22+vx*d*1.3,py=by-7+vy*d*1.2+p*p*24;R(Math.round(px),Math.round(py),1,1,i%3?"#5ab8f0":"#e8f8ff")}}
-    for(let i=0;i<6;i++){const p=((t*.7+i/6)%1),px=x+22+Math.sin(i*2.1+t)*16,py=by-4-p*2;R(Math.round(px),Math.round(py),1,1,"#8ad0ff")}
-    g.drawImage(K.keep,x+38,by-17);return}
+  if(kind==="sprinkler"){const st=state;const dt=Math.min(.05,st.last?(now-st.last)/1000:.016);st.last=now;st.d=st.d||[];st.wet=st.wet||[];
+    // lawn with tufts and wet patches
+    R(x-6,by-3,56,3,"#3a8040");R(x-6,by-3,56,1,"#57a04a");for(let k=-6;k<50;k+=2)R(x+k,by-4-((k*7)%3===0?1:0),1,1,"#6ab85a");
+    for(const w of st.wet){w.t-=dt;if(w.t>0)R(Math.round(w.x),by-3,2,1,"#2b6534")}st.wet=st.wet.filter(w=>w.t>0);
+    // impact sprinkler: ticks across in steps, then sweeps back
+    const cyc=t%6,ph=cyc<4.6?cyc/4.6:1-(cyc-4.6)/1.4,step=cyc<4.6?Math.floor(ph*18)/18:ph,ang=(-0.95+step*1.9);
+    const hx=x+22,hy=by-7;R(hx-2,by-4,5,1,"#3a3a3a");R(hx-1,by-6,3,2,"#5a5a5a");R(hx,by-8,1,2,"#7a7a7a");const nx=Math.round(Math.sin(ang)*2);R(hx+nx,by-9,1,1,"#c4c9d2");R(hx-nx,by-8,1,1,"#4a4a4a");
+    // spray droplets with gravity
+    for(let i=0;i<4;i++){const sp=38+Math.random()*10,a2=ang+(Math.random()-.5)*.08;st.d.push({x:hx+nx,y:by-9,vx:Math.sin(a2)*sp*.75,vy:-Math.cos(a2)*sp,l:0,b:Math.random()<.35})}
+    for(const p of st.d){p.vy+=60*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l+=dt;if(p.y>=by-3&&p.vy>0){p.dead=true;if(!p.s){st.wet.push({x:p.x,t:1.5});if(Math.random()<.4)for(let k=0;k<2;k++)st.d.push({x:p.x,y:by-4,vx:(Math.random()-.5)*14,vy:-10-Math.random()*8,l:0,s:true,b:true})}}
+      const px=Math.round(p.x),py=Math.round(p.y);if(p.s){R(px,py,1,1,"#cfeeff")}else{R(px,py,1,1,p.b?"#ffffff":"#7ccaf4");if(p.vy<0)R(px,py+1,1,1,"#4aa8e0")}}
+    st.d=st.d.filter(p=>!p.dead&&p.l<3);if(st.d.length>400)st.d.splice(0,st.d.length-400);
+    return}
   if(kind==="stand"){g.drawImage(K.stand,x,by-36);return}}

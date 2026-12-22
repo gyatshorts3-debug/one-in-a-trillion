@@ -90,7 +90,7 @@ const FONT={L:["1..","1..","1..","1..","111"],I:["111",".1.",".1.",".1.","111"],
 export class World{
   constructor(sky,fx,S){
     this.sky=sky;this.g=sky.getContext("2d");this.fx=fx;this.o=fx.getContext("2d");this.S=S;
-    {const q=new URLSearchParams(location.search);this.opt={homes:q.get("homes")||"",garage:q.get("garage")||"",tree:q.get("tree")||""};if(this.opt.garage==="new"){this.doorDefault=1;this.doorLift=1}}
+    {const q=new URLSearchParams(location.search);this.opt={homes:q.get("homes")??"a",garage:q.get("garage")??"new",tree:q.get("tree")??"sprinkler"};if(this.opt.garage==="new"){this.doorDefault=1;this.doorLift=1}}
     this.PX=3;this.gxf=.27;this.SC=7.6;this.AN=0.62;this.cam=0;this.parts=[];this.burstParts=[];this.snow=[];this.rate=.22;
     this.hits=[];this.cupLift=0;this.roachX=null;this.sprinklerGone=false;this.alfred=null;this.rmotion=false;this.december=new Date().getMonth()===11;
     this.tierLines=null;this.riseSprite=null;this.speed=0;
@@ -124,7 +124,7 @@ export class World{
     const gy=this.ys(0)/PX;this.groundY=gy;
     this.camX+=(this.camXTo-this.camX)*.14;if(Math.abs(this.camXTo-this.camX)<.3)this.camX=this.camXTo;const cx=Math.round(this.camX);
     {const ry=gy;if(ry-50<lh&&ry>-10){const v=this.opt.homes;if(v){if(!this.street||this.streetLw!==lw){this.street=streetRow(lw,v);this.streetLw=lw}g.drawImage(this.street,Math.round(-40-cx*.55),Math.round(ry-this.street.height))}else{if(!this.roofs||this.roofs.width<lw+60)this.roofs=roofRow(lw);g.drawImage(this.roofs,Math.round(-30-cx*.55),Math.round(ry-this.roofs.height+2))}}}
-    if(gy<lh+40){R(0,gy,lw,lh-gy+2,"#1e1a24");R(0,gy,lw,3,"#3b3542");for(let x=0;x<lw;x+=14)R(x,gy+7,7,1,"#8a7a3a");for(let y=gy+14;y<lh;y+=6)R(0,y,lw,1,"#17141c");R(0,gy-2,lw,2,this.december?"#e8f2ff":"#4f8a3a");const gx0=lw*this.gxf-cx;const ng=this.opt.garage==="new",tx=Math.round(gx0+(ng?132:112));if(this.opt.tree){this.SP=this.SP||spotSprites();drawSpot(this.R.bind(this),g,this.SP,this.opt.tree,tx,Math.round(gy),now)}else g.drawImage(this.K.tree,tx,Math.round(gy-this.K.tree.height));drawMansion(g,this.M,lw-24-cx,gy,now,lw);if(ng)this.garage2(gx0,gy,now);else this.garage(gx0,gy,now)}
+    if(gy<lh+40){R(0,gy,lw,lh-gy+2,"#1e1a24");R(0,gy,lw,3,"#3b3542");for(let x=0;x<lw;x+=14)R(x,gy+7,7,1,"#8a7a3a");for(let y=gy+14;y<lh;y+=6)R(0,y,lw,1,"#17141c");R(0,gy-2,lw,2,this.december?"#e8f2ff":"#4f8a3a");const gx0=lw*this.gxf-cx;const ng=this.opt.garage==="new",tx=Math.round(gx0+(ng?132:112));if(this.opt.tree){this.SP=this.SP||spotSprites();this.spState=this.spState||{};drawSpot(this.R.bind(this),g,this.SP,this.opt.tree,tx,Math.round(gy),now,this.spState)}else g.drawImage(this.K.tree,tx,Math.round(gy-this.K.tree.height));drawMansion(g,this.M,lw-24-cx,gy,now,lw);if(ng)this.garage2(gx0,gy,now);else this.garage(gx0,gy,now)}
   }
   garage2(gx,gy,now){
     const R=this.R.bind(this),S=this.S,g=this.g,PX=this.PX;gx=Math.round(gx);gy=Math.round(gy);
