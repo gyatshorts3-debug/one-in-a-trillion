@@ -9,6 +9,7 @@ import {loadBank} from "./bankload.js";
 import {Run,money,worthOf,percentile,ledger,ROUND_SECONDS,MAX_POINTS} from "./engine.js";
 import {makeSprites,TIERS,World} from "./art.js";
 import * as A from "./audio.js";
+import {initMansion} from "./mansion.js";
 
 const $=id=>document.getElementById(id);
 const body=document.body;
@@ -32,7 +33,8 @@ const ease=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
 function moveCam(to,d){camF=world.cam;camTo=to;camT0=performance.now();camD=rm?1:d}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function img(k,s){const c=S[k];return`<img src="${S.url[k]}" width="${c.width*s}" height="${c.height*s}" alt="">`}
-function setState(s){gen++;state=s;body.dataset.s=s}
+function setState(s){gen++;state=s;body.dataset.s=s;if(s!=="title"&&mansion)mansion.close()}
+let mansion=null;try{mansion=initMansion($("mansion"))}catch(e){console.error(e)}
 function shake(big){if(rm)return;body.classList.remove("shake","big-shake");void body.offsetWidth;body.classList.add(big?"big-shake":"shake")}
 function flash(){if(rm)return;const f=$("flash");f.style.transition="none";f.style.opacity=".85";requestAnimationFrame(()=>{f.style.transition="opacity .6s";f.style.opacity="0"})}
 
@@ -52,7 +54,7 @@ async function boot(){
   $("vMusic").value=vol.m;$("vSfx").value=vol.s;$("rm").checked=rm;
   const [b]=await Promise.all([loadBank(),A.preloadScream("./scream.mp3"),document.fonts?document.fonts.load('700 40px "Pixelify Sans"'):0]);
   bank=b;
-  $("rimg").src=S.url.ot;$("gimg").src=S.url.succ;
+  $("rimg").src=S.url.ot;
   if(world.december) $("saint").textContent="❄ SAINT LICKY EDITION · TODAY ONLY ❄";
   requestAnimationFrame(frame);
   enter();
@@ -214,7 +216,6 @@ function afterRound(){revealAt=performance.now();pips();if(!rollS)$("nw").textCo
 function gags(r){
   const n=r.answer[0].toLowerCase();
   if(n==="zoinkgd"||n==="the zoink raid"){later(700,()=>{const z=$("zoink");z.classList.remove("on");void z.offsetWidth;z.classList.add("on");A.stopMusic(true);A.SFX.zoink();later(3000,()=>{if(state==="reveal")A.continueBack()})})}
-  if(n==="mrsupersuccc"){later(900,()=>{const g=$("glitch");g.classList.remove("on");void g.offsetWidth;g.classList.add("on");A.SFX.glitch();world.succGlitch=performance.now()+2500})}
 }
 $("next").addEventListener("click",()=>{if(state!=="reveal"||performance.now()-revealAt<350)return;A.SFX.cont();
   const wasTop=run.cur&&run.cur.tier===5;
@@ -342,5 +343,5 @@ function frame(now){
   world.draw(now,{state});world.partsTick(now,state);world.drawFx(now,{state});
 }
 
-if(import.meta.env.VITE_DEBUG&&new URLSearchParams(location.search).has("debug")){const log=[];for(const k of Object.keys(A.SFX)){const f=A.SFX[k];A.SFX[k]=(...a)=>{log.push(k);return f(...a)}}window.__oiat={A,log,get run(){return run},get state(){return state},world:()=>world};}
+if(import.meta.env.VITE_DEBUG&&new URLSearchParams(location.search).has("debug")){const log=[];for(const k of Object.keys(A.SFX)){const f=A.SFX[k];A.SFX[k]=(...a)=>{log.push(k);return f(...a)}}window.__oiat={A,log,setCam:(a,px,gx)=>{camD=0;if(px)world.setZoom(px,gx);world.cam=a},get run(){return run},get state(){return state},world:()=>world};}
 boot();

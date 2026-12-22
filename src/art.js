@@ -1,3 +1,4 @@
+import {SKY_STOPS,makeSkySprites,makeLandmarks,drawLandmarks} from "./sky.js";
 export function spr(w,h,fn){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");fn((a,b,col,ww=1,hh=1)=>{x.fillStyle=col;x.fillRect(a,b,ww,hh)},x);return c}
 
 function coin(gl){return spr(13,13,P=>{
@@ -82,7 +83,7 @@ export const TIERS=[
   {k:"pg",n:"PROP GARAGE MONEY",p:85,c:"#ffa94d",e:"🟨",f:["Deep lore. Few climb this high.","The garage door opens. It's still a prop.","Chat is typing 'how'."]},
   {k:"ot",n:"ONE IN A TRILLION",p:100,c:"#ffd84a",e:"👑",f:["Nobody remembers that one. You did.","Greedy_T just got greedier.","Clip it. Clip it right now."]}];
 
-const FONT={L:["1..","1..","1..","1..","111"],I:["111",".1.",".1.",".1.","111"],V:["1.1","1.1","1.1","1.1",".1."],E:["111","1..","11.","1..","111"],P:["111","1.1","111","1..","1.."],R:["11.","1.1","11.","1.1","1.1"],O:["111","1.1","1.1","1.1","111"]};
+const FONT={L:["1..","1..","1..","1..","111"],I:["111",".1.",".1.",".1.","111"],V:["1.1","1.1","1.1","1.1",".1."],E:["111","1..","11.","1..","111"],P:["111","1.1","111","1..","1.."],R:["11.","1.1","11.","1.1","1.1"],O:["111","1.1","1.1","1.1","111"],C:["111","1..","1..","1..","111"],K:["1.1","1.1","11.","1.1","1.1"],Y:["1.1","1.1",".1.",".1.",".1."]};
 
 export class World{
   constructor(sky,fx,S){
@@ -91,7 +92,7 @@ export class World{
     this.hits=[];this.cupLift=0;this.roachX=null;this.sprinklerGone=false;this.alfred=null;this.rmotion=false;this.december=new Date().getMonth()===11;
     this.tierLines=null;this.riseSprite=null;this.speed=0;
     const rnd=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(42);
-    this.clouds=[];for(let i=0;i<420;i++)this.clouds.push({a:120+i*18+rnd()*14,x:rnd(),w:18+rnd()*34,p:.75+rnd()*.4});
+    this.clouds=[];for(let i=0;i<150;i++)this.clouds.push({a:300+i*13+rnd()*12,x:rnd(),w:18+rnd()*34,p:.75+rnd()*.4});for(let i=0;i<140;i++)this.clouds.push({a:900+rnd()*400,x:rnd()*1.1-.05,w:30+rnd()*50,p:.95+rnd()*.08});this.K=makeSkySprites(S);this.L=makeLandmarks();
     this.homes=[];for(let i=0;i<45;i++)this.homes.push({a:520+i*132,x:i%2?.06+rnd()*.2:.66+rnd()*.2,v:(rnd()*3)|0});
     this.stars=[];for(let i=0;i<170;i++)this.stars.push({x:rnd(),y:rnd(),t:rnd()*6});
     this.CAPS=[[.15,"── the garage roof (it's a prop)","l"],[.6,"the sprinkler man can't reach you now ──","r"],[1.2,"── chat is still asking for a phone","l"],[2,"Alfred parks the helicopter here ──","r"],[3,"── THE BUTLER ZONE","l"],[4.5,"homes 1 through 12 ──","r"],[6,"── the token is still not for sale","l"],[8,"THE CLOUD MANSIONS ──","r"],[11,"── 45 homes, none of them shared","l"],[14,"Greedy_T: officially recognized ──","r"],[18,"── THE STRATOSPHERE OF GREED","l"],[23,"still larping poor up here ──","r"],[28,"── SPACE. still not sharing.","l"],[33.6,"one in a trillion. a perfect climb ends here ──","r"]];
@@ -104,16 +105,17 @@ export class World{
   word(w,x,y,c){[...w].forEach((ch,k)=>FONT[ch].forEach((r,j)=>[...r].forEach((b,i)=>{if(b==="1")this.R(x+k*4+i,y+j,1,1,c)})))}
   cloud(x,y,w,c,s){this.R(x,y,w,5,c);this.R(x+w*.15,y-3,w*.5,3,c);this.R(x+w*.45,y-6,w*.3,3,c);this.R(x+2,y+5,w-4,1,s)}
   home(x,y,v){const R=this.R.bind(this);this.cloud(x-6,y+1,46,"#ffffff","#cfdcef");const wall=["#f2e6c9","#e9d8ff","#d6f0ff"][v],roof=["#3b4a7a","#7a3b5a","#2f6b55"][v];R(x,y-14,34,14,wall);for(let i=0;i<5;i++)R(x-1+i*2,y-15-i,36-i*4,1,roof);R(x+15,y-22,4,3,roof);for(let i=0;i<4;i++){R(x+3+i*8,y-11,3,3,"#ffd84a");R(x+3+i*8,y-6,3,3,"#ffd84a")}R(x+14,y-5,6,5,"#5b3418");R(x,y-1,34,1,"#a89a7a")}
-  skyc(a){const STOPS=[[-200,[255,190,140]],[0,[150,210,255]],[1200,[96,160,245]],[2600,[62,92,205]],[4000,[58,44,140]],[5300,[30,20,80]],[6300,[12,10,38]],[7200,[4,4,14]]];a=Math.round(a/70)*70;let i=0;while(i<STOPS.length-2&&a>STOPS[i+1][0])i++;const[a0,c0]=STOPS[i],[a1,c1]=STOPS[i+1];const t=Math.max(0,Math.min(1,(a-a0)/(a1-a0)));return`rgb(${c0.map((v,j)=>Math.round(v+(c1[j]-v)*t)).join(",")})`}
+  skyc(a){const STOPS=SKY_STOPS;a=Math.round(a/70)*70;let i=0;while(i<STOPS.length-2&&a>STOPS[i+1][0])i++;const[a0,c0]=STOPS[i],[a1,c1]=STOPS[i+1];const t=Math.max(0,Math.min(1,(a-a0)/(a1-a0)));return`rgb(${c0.map((v,j)=>Math.round(v+(c1[j]-v)*t)).join(",")})`}
   draw(now,st){
     const {g,S,lw,lh,PX}=this;const R=this.R.bind(this);this.hits=[];
     for(let r=0;r<lh;r+=2){const a=this.cam+(this.H*this.AN-r*PX)/this.SC;if(a<0)break;R(0,r,lw,2,this.skyc(a))}
-    const sa=Math.max(0,Math.min(1,(this.cam-3300)/2200));if(sa>0){for(const s of this.stars){g.globalAlpha=sa*(.5+.5*Math.sin(now/700+s.t));R(s.x*lw,s.y*lh*.9,1,1,"#fff")}g.globalAlpha=1}
+    const sa=Math.max(0,Math.min(1,(this.cam-3200)/3000));if(sa>0){for(const s of this.stars){g.globalAlpha=sa*(.5+.5*Math.sin(now/700+s.t));R(s.x*lw,s.y*lh*.9,1,1,"#fff")}g.globalAlpha=1}
     const sy=this.ys(560,.45)/PX;if(sy>-40&&sy<lh+40){const cx=lw*.8;for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++){const d=Math.hypot(x,y);if(d<=12)R(cx+x,sy+y,1,1,d>10.5?"#e7a52c":(x+y<-6?"#fff3b8":"#ffd25a"))}}
-    for(const c of this.clouds){const y=this.ys(c.a,c.p)/PX;if(y<-12||y>lh+8)continue;g.globalAlpha=c.a>5600?.35:.95;this.cloud(c.x*lw-c.w/2,y,c.w,"#ffffff","#cfdcef")}g.globalAlpha=1;
+    for(const c of this.clouds){const y=this.ys(c.a,c.p)/PX;if(y<-12||y>lh+8)continue;g.globalAlpha=.95;this.cloud(c.x*lw-c.w/2,y,c.w,"#ffffff","#cfdcef")}g.globalAlpha=1;
     // buy rayman price tag drifting through the clouds
     {const ty=this.ys(1450,.9)/PX;if(ty>-20&&ty<lh+20){const tx=((now/60)%(lw+120))-60;g.drawImage(S.tag,Math.round(tx),Math.round(ty));this.tagPos={x:(tx+23)*PX,y:(ty+8)*PX}}else this.tagPos=null}
     for(const m of this.homes){const y=this.ys(m.a,.92)/PX;if(y<-30||y>lh+10)continue;this.home(m.x*lw,y,m.v)}
+    drawLandmarks(this,now);
     const gy=this.ys(0)/PX;this.groundY=gy;
     if(gy<lh+40){R(0,gy,lw,lh-gy+2,"#1e1a24");R(0,gy,lw,3,"#3b3542");for(let x=0;x<lw;x+=14)R(x,gy+7,7,1,"#8a7a3a");for(let y=gy+14;y<lh;y+=6)R(0,y,lw,1,"#17141c");R(0,gy-2,lw,2,this.december?"#e8f2ff":"#4f8a3a");this.garage(lw*this.gxf,gy,now)}
   }
@@ -172,7 +174,7 @@ export class World{
       const s=S[t.k],ss=1.6*sc;o.drawImage(s,W-286-o.measureText(label).width-s.width*ss-6,y-8-s.height*ss+3,s.width*ss,s.height*ss)}}
     // the mystery token: spins and upgrades as it passes each line, then pops
     // things drifting past during the climb
-    {this.flybys=this.flybys||[];const I=this.climb||0,V=this.climbV||0;if(I>.04&&!this.rmotion&&Math.random()<.02+I*.05){const kinds=this.cam>4500?["bill","bar","comet","comet","bar"]:this.cam>2500?["bill","bar","plane","balloon"]:["bird","bird","bill","bar","balloon","plane"],k=kinds[Math.random()*kinds.length|0],dir=Math.random()<.5?1:-1,top=V>6&&Math.random()<.7;this.flybys.push({k,dir,x:top?W*(.05+Math.random()*.9):dir>0?-80:W+80,y:top?-60:H*(.05+Math.random()*.85),vx:dir*(1.2+Math.random()*2.4),ph:Math.random()*6,s:3+Math.random()*2})}
+    {this.flybys=this.flybys||[];const I=this.climb||0,V=this.climbV||0;if(I>.04&&!this.rmotion&&Math.random()<.02+I*.05){const kinds=this.cam>8000?["bill","bar","comet","comet","bar"]:this.cam>4500?["bill","bar","comet"]:this.cam>2000?["bill","bar","balloon"]:["bird","bird","bill","bar","balloon","plane"],k=kinds[Math.random()*kinds.length|0],dir=Math.random()<.5?1:-1,top=V>6&&Math.random()<.7;this.flybys.push({k,dir,x:top?W*(.05+Math.random()*.9):dir>0?-80:W+80,y:top?-60:H*(.05+Math.random()*.85),vx:dir*(1.2+Math.random()*2.4),ph:Math.random()*6,s:3+Math.random()*2})}
       o.imageSmoothingEnabled=false;for(const f of this.flybys){f.x+=f.vx;f.y+=.4+Math.min(70,V*.55);f.ph+=.08;const yy=f.y+Math.sin(f.ph)*8;o.save();o.translate(f.x,yy);if(f.dir<0)o.scale(-1,1);
         if(f.k==="bird"){const up=Math.sin(f.ph*2)>0;o.fillStyle="#1d2433";const s=f.s;o.fillRect(-4*s,0,8*s,s);o.fillRect(-1*s,-s,2*s,s);if(up){o.fillRect(-4*s,-2*s,2*s,2*s);o.fillRect(2*s,-2*s,2*s,2*s)}else{o.fillRect(-4*s,s,2*s,s);o.fillRect(2*s,s,2*s,s)}}
         else if(f.k==="balloon"){const s=f.s;o.fillStyle="#3ddc84";o.fillRect(-3*s,-8*s,6*s,7*s);o.fillStyle="#9ff5c6";o.fillRect(-2*s,-7*s,s,2*s);o.fillStyle="#1d6b41";o.fillRect(-s/2,-1*s,s,6*s);o.font=`bold ${4*s}px monospace`;o.fillStyle="#0b3a22";o.textAlign="center";o.fillText("$",0,-3*s)}

@@ -242,3 +242,13 @@ h4 span{color:#4c6a5c}
 
 #skipHint{position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);display:none;z-index:3;color:#fff;font:600 14px "JetBrains Mono",monospace;letter-spacing:.2em;background:rgba(6,18,12,.7);padding:6px 14px;animation:fadein .6s ease 1.2s both}
 body[data-s=rise] #skipHint{display:block}
+
+#mansion{position:fixed;right:0;top:8vh;z-index:4;width:min(60vw,780px);cursor:grab;touch-action:none;user-select:none;border:4px solid #3a2208;border-right:none;background:#1e1a24;box-shadow:-10px 10px 0 rgba(0,0,0,.35)}
+#mansion:active{cursor:grabbing}
+#mansion.snap{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#mansion canvas{width:100%;display:block;image-rendering:pixelated;pointer-events:none}
+#mansion .mtag{position:absolute;top:10px;left:50%;transform:translateX(-50%);font:700 24px/1.2 "JetBrains Mono",monospace;color:#ffe14a;text-align:center;letter-spacing:.06em;white-space:nowrap;text-shadow:3px 3px 0 #3a2208;opacity:0;transition:opacity .3s;pointer-events:none}
+#mansion .mtag b{display:block;font-size:20px;color:#b6ffd4;font-weight:700}
+#mansion.open .mtag{opacity:1}
+#mansion .mhint{position:absolute;left:0;top:0;bottom:0;width:22px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;background:rgba(58,34,8,.85);color:#ffe14a;font:700 13px "Pixelify Sans",monospace;letter-spacing:.2em;pointer-events:none;transition:opacity .3s}
+#mansion.open .mhint{opacity:0}
