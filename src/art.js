@@ -126,13 +126,13 @@ export class World{
     const dx=gx+72;g.drawImage(S.desk,dx,gy-8);
     const lift=this.cupLift;if(this.roachX===null){const ph=now%2600,sh=ph<520?Math.round(Math.sin(ph/26)*1.4):0,hop=ph<520&&(ph/130|0)%2?1:0;g.drawImage(S.cup,dx+5+sh,gy-15-lift-hop)}else{g.drawImage(S.cup,dx+5,gy-15-lift);const rx=this.roachX;g.drawImage(S.roach,Math.round(rx),gy-17+((now/80|0)%2))}
     if(this.roachX===null) this.hits.push({id:"cup",x:(dx)*PX,y:(gy-20)*PX,w:16*PX,h:16*PX});
-    // robin + supersucc3000 standing outside, idle
+    // wren + supersucc3000 standing outside, idle
     const rb=(now/450|0)%2, blink=(now%3200)<160;
     g.drawImage(blink?S.robinBlink:S.robin[rb],gx-68,gy-20-(rb?1:0));
     const sf=this.succGlitch&&now<this.succGlitch?S.succRed:S.succ[(now/300|0)%4];
     g.drawImage(sf,gx-36,gy-20+((now/700|0)%2));
-    this.tags=[{t:"Robin",x:(gx-60)*PX,y:(gy-22)*PX},{t:"SUPERSUCC3000",x:(gx-29)*PX,y:(gy-24)*PX}];
-    this.hits.push({id:"robin",x:(gx-68)*PX,y:(gy-20)*PX,w:14*PX,h:20*PX},{id:"succ",x:(gx-36)*PX,y:(gy-20)*PX,w:14*PX,h:20*PX});
+    this.tags=[{t:"Wren",x:(gx-60)*PX,y:(gy-22)*PX},{t:"SUPERSUCC3000",x:(gx-29)*PX,y:(gy-24)*PX}];
+    this.hits.push({id:"wren",x:(gx-68)*PX,y:(gy-20)*PX,w:14*PX,h:20*PX},{id:"succ",x:(gx-36)*PX,y:(gy-20)*PX,w:14*PX,h:20*PX});
   }
   partsTick(now,state){
     const lw=this.lw,lh=this.lh;let rate=this.rate;
@@ -152,7 +152,7 @@ export class World{
       o.lineWidth=4;o.strokeStyle="rgba(6,12,10,.75)";o.fillStyle="#f2f7ff";for(const[t,txt,sd]of this.CAPS){const y=this.ys(t*205.9);if(y<20||y>H*.88)continue;o.textAlign=sd==="l"?"left":"right";const xx=sd==="l"?W*.14:W-220;o.strokeText(txt,xx,y);o.fillText(txt,xx,y)}o.lineWidth=1;
     }
     // speech bubble
-    if(this.speech&&now<this.speech.until&&this.tags){const t=this.tags[this.speech.who==="robin"?0:1];if(t){o.font='600 16px "JetBrains Mono", monospace';o.textAlign="center";const w=Math.min(o.measureText(this.speech.text).width+24,520),x=Math.max(w/2+8,t.x),y=t.y-34;o.fillStyle="#fff";o.fillRect(x-w/2,y-30,w,34);o.fillStyle="#0a1a12";o.fillRect(x-w/2,y-30,w,3);o.fillRect(x-w/2,y+1,w,3);o.fillRect(x-w/2,y-30,3,34);o.fillRect(x+w/2-3,y-30,3,34);o.fillStyle="#fff";o.fillRect(t.x-6,y+4,12,6);o.fillRect(t.x-3,y+10,6,4);o.fillStyle=this.speech.who==="succ"?"#0a5f8a":"#0a1a12";o.fillText(this.speech.text,x,y-8)}}
+    if(this.speech&&now<this.speech.until&&this.tags){const t=this.tags[this.speech.who==="wren"?0:1];if(t){o.font='600 16px "JetBrains Mono", monospace';o.textAlign="center";const w=Math.min(o.measureText(this.speech.text).width+24,520),x=Math.max(w/2+8,t.x),y=t.y-34;o.fillStyle="#fff";o.fillRect(x-w/2,y-30,w,34);o.fillStyle="#0a1a12";o.fillRect(x-w/2,y-30,w,3);o.fillRect(x-w/2,y+1,w,3);o.fillRect(x-w/2,y-30,3,34);o.fillRect(x+w/2-3,y-30,3,34);o.fillStyle="#fff";o.fillRect(t.x-6,y+4,12,6);o.fillRect(t.x-3,y+10,6,4);o.fillStyle=this.speech.who==="succ"?"#0a5f8a":"#0a1a12";o.fillText(this.speech.text,x,y-8)}}
     // nametags minecraft style
     if(this.tags&&this.groundY<this.lh+10){o.font='14px "JetBrains Mono", monospace';o.textAlign="center";for(const t of this.tags){if(t.y<0||t.y>H)continue;const w=o.measureText(t.t).width+10;o.fillStyle="rgba(0,0,0,.45)";o.fillRect(t.x-w/2,t.y-18,w,20);o.fillStyle="#fff";o.fillText(t.t,t.x,t.y-3)}}
     if(this.tagPos){o.font='bold 12px "JetBrains Mono", monospace';o.textAlign="center";o.fillStyle="#3a2208";o.fillText("BUY RAYMAN",this.tagPos.x,this.tagPos.y-4);o.fillText("999,999 pts",this.tagPos.x,this.tagPos.y+11)}
