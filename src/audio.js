@@ -53,6 +53,8 @@ const SFX={
   vaultClose(){ tone({type:"sine",f:120,f2:40,dur:.5,vol:.5}); noise({dur:.35,vol:.3,type:"lowpass",f:700}); tone({type:"square",f:"C3",t:.45,dur:.15,vol:.08}); tone({type:"square",f:"B2",t:.62,dur:.4,vol:.08}); },
   zoink(){ tone({type:"sine",f:70,f2:30,dur:1.2,vol:.55}); noise({dur:.5,vol:.25,type:"lowpass",f:400}); tone({type:"sawtooth",f:"C2",t:.1,dur:1.6,vol:.07,filt:{type:"lowpass",f:500}}); },
   glitch(){ for(let i=0;i<14;i++) tone({type:"square",f:200+Math.random()*1800,t:i*.05,dur:.04,vol:.06}); noise({dur:.6,vol:.12,type:"bandpass",f:2500,q:6}); tone({type:"sawtooth",f:80,f2:600,t:.7,dur:.3,vol:.06}); },
+  door(){ for(let i=0;i<10;i++) noise({t:i*.05,dur:.04,vol:.09,type:"bandpass",f:900+Math.random()*500,q:3}); tone({type:"square",f:"C3",t:.52,dur:.08,vol:.07}); },
+  beep(){ tone({type:"square",f:"E6",dur:.06,vol:.06}); tone({type:"square",f:"B5",t:.08,dur:.06,vol:.06}); tone({type:"square",f:"E6",t:.16,dur:.1,vol:.06}); },
   lift(){ tone({type:"square",f:"C5",f2:"C6",dur:.15,vol:.07}); noise({t:.15,dur:.4,vol:.08,type:"bandpass",f:4000,q:2}); },
   nope(){ tone({type:"square",f:"G3",dur:.1,vol:.1}); tone({type:"square",f:"D3",t:.12,dur:.2,vol:.1}); },
   bait(){ coin(0,1568,.1); coin(.1,2093,.1); },

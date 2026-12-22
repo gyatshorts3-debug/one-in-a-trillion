@@ -72,6 +72,15 @@ $("bait").addEventListener("click",()=>{startAudio();A.SFX.bait();window.open(MF
 const NEWS=["SPRINKLER MAN SPOTTED AT THE GARAGE AGAIN, STILL NOT LET IN","LOCAL TRILLIONAIRE CLAIMS TO BE BROKE WHILE OWNING 45 HOMES","ALFRED THE BUTLER ASKS FOR A RAISE, IS TOLD TO HYDRATE","THE TOKEN IS STILL NOT FOR SALE, SOURCES CONFIRM","ROACH UNDER THE CUP DECLINES TO COMMENT","DRAIN PASTA CASE REOPENED BY PLUMBERS","SUCC3000 PASSES TURING TEST, STILL LOSES AT CHESS","EXPERTS AGREE ZOINK CHANGED HIM","BUY RAYMAN NOW ONLY 999,999 CHANNEL POINTS","LICKYT LATE TO HIS OWN STREAM, MARKETS UNSURPRISED","GREEDY_T GIFTS STOCKS TO THE NEEDY, MEANING HE LOST A STOCK","YOUTUBE CHANNEL STILL WAITING ON AN UPLOAD","THE WIKI IS REAL","10 SUBS BUTTON UNDER INVESTIGATION FOR FRAUD"];
 {const row=[...NEWS].sort(()=>Math.random()-.5).join("<i>◆</i>")+"<i>◆</i>";$("xNtrack").innerHTML=row+row}
 
+const SAY={robin:["you're late again","just buy rayman already","45 homes and you stream from a garage?","hydrate","the wiki is real btw","where's the youtube video","give chat the token"],succ:["BEEP. GREED LEVELS CRITICAL.","I AM NOT AN ANDROID. I AM SUCC.","CHESS MODULE NOT FOUND.","BEEP BOOP. TOKEN NOT FOR SALE.","PROCESSING... STILL LARPING POOR.","SCANNING GARAGE... 100% PROPS."]};
+/* preview-only extras */
+const CHATTERS=[["detroitdweller","#ff7f50"],["lgi8lgi6","#9acd32"],["mrsupersuccc","#1e90ff"],["juliesiina","#ff69b4"],["cyrustine","#daa520"],["k1ng_cad","#00ff7f"],["ripe_cloud","#b28dff"],["slowie00","#ff4500"],["jarrodbailey","#5f9ea0"],["rockindino15","#2e8b57"]];
+const CHAT=["greedy","WW","LL","buy rayman","where's the youtube video","is the wiki real","he's late again","alfred bring snacks","prop garage confirmed","click the 10 subs button","succ is an android","token when","45 homes and still larping","start climbing already","greedy_t","one in a trillion or bust","let the sprinkler man in","lift the cup","its a prop","W climb incoming"];
+let chatT=0;function chatLine(){const box=$("cMsgs");if(!box)return;const [n,c]=CHATTERS[Math.random()*CHATTERS.length|0];const d=document.createElement("div");d.innerHTML=`<b style="color:${c}">${n}</b>: ${CHAT[Math.random()*CHAT.length|0]}`;box.appendChild(d);while(box.children.length>12)box.firstChild.remove()}
+for(let i=0;i<7;i++)chatLine();(function loop(){chatLine();chatT=setTimeout(loop,900+Math.random()*1800)})();
+$("rainBtn").addEventListener("click",()=>{startAudio();A.SFX.rain();const W=innerWidth;for(let i=0;i<6;i++)setTimeout(()=>world.burst(Math.random()*W,innerHeight*(.1+Math.random()*.35),50,Math.random()<.6),i*140);world.rate=3;setTimeout(()=>world.rate=.22,2500);const b=$("rainBtn");b.disabled=true;setTimeout(()=>b.disabled=false,2600)});
+document.querySelectorAll("#xPanel input").forEach(i=>i.addEventListener("change",()=>{const el=$(i.dataset.x);if(el)el.classList.toggle("hide",!i.checked);if(i.dataset.x==="xTalk")window.__noTalk=!i.checked;if(i.dataset.x==="xDoor")window.__noDoor=!i.checked}));
+
 function newRun(){
   world.setZoom(3,.27);flash();
   run=new Run(bank);alfredDone=false;shownScore=0;$("sc").textContent="0";$("nw").textContent=money(0);
@@ -271,6 +280,9 @@ $("rpSkip").addEventListener("click",()=>{rpTok++;setState("results");moveCam(ru
 /* ---------- easter egg clicks on the world ---------- */
 $("fx").addEventListener("click",e=>{
   for(const h of world.hits){if(e.clientX>=h.x&&e.clientX<=h.x+h.w&&e.clientY>=h.y&&e.clientY<=h.y+h.h){
+    if(h.id==="door"&&window.__noDoor)continue;if((h.id==="robin"||h.id==="succ")&&window.__noTalk)continue;
+    if(h.id==="door"&&!world.doorBusy){world.doorBusy=true;A.SFX.door();world.doorTarget=1;setTimeout(()=>{A.SFX.door();world.doorTarget=0},4200);setTimeout(()=>world.doorBusy=false,5200)}
+    if(h.id==="robin"||h.id==="succ"){const L=SAY[h.id];let s;do{s=L[Math.random()*L.length|0]}while(L.length>1&&world.speech&&world.speech.text===s);world.speech={who:h.id,text:s,until:performance.now()+3200};h.id==="succ"?A.SFX.beep():A.SFX.blip()}
     if(h.id==="cup"&&world.roachX===null){A.SFX.lift();world.roachX=Math.round(world.lw*world.gxf)+77;if(rm)world.cupLift=12}
     if(h.id==="sprinkler"&&!world.sprinklerGone){A.SFX.blip();modal("Let him in?",["NO","NO"],()=>{A.SFX.nope();world.sprinklerGone=true;setTimeout(()=>world.sprinklerGone=false,20000)})}
     return;}}

@@ -71,7 +71,7 @@ export const TIERS=[
   {k:"pg",n:"PROP GARAGE MONEY",p:85,c:"#ffa94d",e:"🟨",f:["Deep lore. Few climb this high.","The garage door opens. It's still a prop.","Chat is typing 'how'."]},
   {k:"ot",n:"ONE IN A TRILLION",p:100,c:"#ffd84a",e:"👑",f:["Nobody remembers that one. You did.","Greedy_T just got greedier.","Clip it. Clip it right now."]}];
 
-const FONT={L:["1..","1..","1..","1..","111"],I:["111",".1.",".1.",".1.","111"],V:["1.1","1.1","1.1","1.1",".1."],E:["111","1..","11.","1..","111"]};
+const FONT={L:["1..","1..","1..","1..","111"],I:["111",".1.",".1.",".1.","111"],V:["1.1","1.1","1.1","1.1",".1."],E:["111","1..","11.","1..","111"],P:["111","1.1","111","1..","1.."],R:["11.","1.1","11.","1.1","1.1"],O:["111","1.1","1.1","1.1","111"]};
 
 export class World{
   constructor(sky,fx,S){
@@ -111,7 +111,12 @@ export class World{
     R(gx-14,gy-28,2,28,"#6b4b2a");for(let i=0;i<12;i++)R(gx-14+i,gy-28+i*2,1,2,"#7b5a35");
     R(gx,gy-30,64,30,"#cdb991");R(gx,gy-30,64,1,"#e6d6b0");for(let i=0;i<5;i++)R(gx-2+i,gy-31-i*2,68-i*2,2,i%2?"#6b3f2e":"#7b4a36");
     if(this.december){R(gx-2,gy-32,68,2,"#f4f8ff");R(gx+2,gy-40,60,1,"#f4f8ff");g.drawImage(S.hat,gx+46,gy-48)}
-    R(gx+17,gy-22,30,22,"#9aa0a6");for(let k=0;k<7;k++)R(gx+17,gy-21+k*3,30,1,"#7d838a");
+    {const dl=this.doorLift||0;R(gx+17,gy-22,30,22,"#1a1410");if(dl>0){
+      R(gx+19,gy-6,26,6,"#2a2018");R(gx+21,gy-13,20,6,"#c79a5a");R(gx+19,gy-9,24,4,"#c79a5a");R(gx+22,gy-12,8,2,"#8fd0ff");R(gx+21,gy-5,4,4,"#3a2a1a");R(gx+37,gy-5,4,4,"#3a2a1a");this.word("PROP",gx+25,gy-17,"#ffcf4a");
+      R(gx+43,gy-14,2,14,"#8a6a3a");R(gx+40,gy-18,8,5,"#c79a5a")}
+      const dh=Math.round(22*(1-dl));R(gx+17,gy-22,30,dh,"#9aa0a6");for(let k=0;k<7;k++){if(k*3<dh)R(gx+17,gy-21+k*3,30,1,"#7d838a")}
+      this.hits.push({id:"door",x:(gx+17)*PX,y:(gy-22)*PX,w:30*PX,h:22*PX});
+      if(this.doorTarget!==undefined){this.doorLift=dl+(this.doorTarget-dl)*.08;if(Math.abs(this.doorTarget-this.doorLift)<.01)this.doorLift=this.doorTarget}}
     // window + sprinkler man
     R(gx+52,gy-24,8,7,(now/400|0)%3?"#8fd0ff":"#b98cff");R(gx+52,gy-24,8,1,"#5b4a3a");
     if(!this.sprinklerGone&&(now/3000|0)%3!==0){g.drawImage(S.sprink,gx+53,gy-23)}
@@ -127,6 +132,7 @@ export class World{
     const sf=this.succGlitch&&now<this.succGlitch?S.succRed:S.succ[(now/300|0)%4];
     g.drawImage(sf,gx-36,gy-20+((now/700|0)%2));
     this.tags=[{t:"Robin",x:(gx-60)*PX,y:(gy-22)*PX},{t:"SUPERSUCC3000",x:(gx-29)*PX,y:(gy-24)*PX}];
+    this.hits.push({id:"robin",x:(gx-68)*PX,y:(gy-20)*PX,w:14*PX,h:20*PX},{id:"succ",x:(gx-36)*PX,y:(gy-20)*PX,w:14*PX,h:20*PX});
   }
   partsTick(now,state){
     const lw=this.lw,lh=this.lh;let rate=this.rate;
@@ -145,6 +151,8 @@ export class World{
       o.fillStyle="#ffcf4a";o.beginPath();o.moveTo(x+4,H*this.AN);o.lineTo(x+14,H*this.AN-6);o.lineTo(x+14,H*this.AN+6);o.fill();o.textAlign="right";o.fillText("YOU",x-18,H*this.AN-8);
       o.lineWidth=4;o.strokeStyle="rgba(6,12,10,.75)";o.fillStyle="#f2f7ff";for(const[t,txt,sd]of this.CAPS){const y=this.ys(t*205.9);if(y<20||y>H*.88)continue;o.textAlign=sd==="l"?"left":"right";const xx=sd==="l"?W*.14:W-220;o.strokeText(txt,xx,y);o.fillText(txt,xx,y)}o.lineWidth=1;
     }
+    // speech bubble
+    if(this.speech&&now<this.speech.until&&this.tags){const t=this.tags[this.speech.who==="robin"?0:1];if(t){o.font='600 16px "JetBrains Mono", monospace';o.textAlign="center";const w=Math.min(o.measureText(this.speech.text).width+24,520),x=Math.max(w/2+8,t.x),y=t.y-34;o.fillStyle="#fff";o.fillRect(x-w/2,y-30,w,34);o.fillStyle="#0a1a12";o.fillRect(x-w/2,y-30,w,3);o.fillRect(x-w/2,y+1,w,3);o.fillRect(x-w/2,y-30,3,34);o.fillRect(x+w/2-3,y-30,3,34);o.fillStyle="#fff";o.fillRect(t.x-6,y+4,12,6);o.fillRect(t.x-3,y+10,6,4);o.fillStyle=this.speech.who==="succ"?"#0a5f8a":"#0a1a12";o.fillText(this.speech.text,x,y-8)}}
     // nametags minecraft style
     if(this.tags&&this.groundY<this.lh+10){o.font='14px "JetBrains Mono", monospace';o.textAlign="center";for(const t of this.tags){if(t.y<0||t.y>H)continue;const w=o.measureText(t.t).width+10;o.fillStyle="rgba(0,0,0,.45)";o.fillRect(t.x-w/2,t.y-18,w,20);o.fillStyle="#fff";o.fillText(t.t,t.x,t.y-3)}}
     if(this.tagPos){o.font='bold 12px "JetBrains Mono", monospace';o.textAlign="center";o.fillStyle="#3a2208";o.fillText("BUY RAYMAN",this.tagPos.x,this.tagPos.y-4);o.fillText("999,999 pts",this.tagPos.x,this.tagPos.y+11)}
