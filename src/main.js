@@ -69,6 +69,9 @@ function title(){
 $("start").addEventListener("click",()=>{startAudio();A.SFX.submit();newRun()});
 $("bait").addEventListener("click",()=>{startAudio();A.SFX.bait();window.open(MFR_URL,"_blank","noopener");const b=$("bait");b.innerHTML="YOU FELL<br><b>FOR IT</b>";setTimeout(()=>b.innerHTML="CLICK ME FOR<br><b>10 SUBS</b>",2500)});
 
+const NEWS=["SPRINKLER MAN SPOTTED AT THE GARAGE AGAIN, STILL NOT LET IN","LOCAL TRILLIONAIRE CLAIMS TO BE BROKE WHILE OWNING 45 HOMES","ALFRED THE BUTLER ASKS FOR A RAISE, IS TOLD TO HYDRATE","THE TOKEN IS STILL NOT FOR SALE, SOURCES CONFIRM","ROACH UNDER THE CUP DECLINES TO COMMENT","DRAIN PASTA CASE REOPENED BY PLUMBERS","SUCC3000 PASSES TURING TEST, STILL LOSES AT CHESS","EXPERTS AGREE ZOINK CHANGED HIM","BUY RAYMAN NOW ONLY 999,999 CHANNEL POINTS","LICKYT LATE TO HIS OWN STREAM, MARKETS UNSURPRISED","GREEDY_T GIFTS STOCKS TO THE NEEDY, MEANING HE LOST A STOCK","YOUTUBE CHANNEL STILL WAITING ON AN UPLOAD","THE WIKI IS REAL","10 SUBS BUTTON UNDER INVESTIGATION FOR FRAUD"];
+{const row=[...NEWS].sort(()=>Math.random()-.5).join("<i>◆</i>")+"<i>◆</i>";$("xNtrack").innerHTML=row+row}
+
 function newRun(){
   world.setZoom(3,.27);flash();
   run=new Run(bank);alfredDone=false;shownScore=0;$("sc").textContent="0";$("nw").textContent=money(0);

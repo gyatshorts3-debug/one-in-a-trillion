@@ -54,7 +54,8 @@ body[data-s=enter] #enter{display:block}
 #title h1{margin:0;font:700 clamp(56px,7.6vw,128px)/1 "Pixelify Sans",monospace;color:var(--gold);letter-spacing:.04em;text-shadow:5px 5px 0 #7a4a12,-4px 0 0 rgba(61,220,132,.75),0 0 30px rgba(255,207,74,.35);animation:tbob 3s ease-in-out infinite}
 @keyframes tbob{50%{transform:translateY(-6px)}}
 #title h2{display:table;margin:20px auto 8px;font:600 26px/1 "Pixelify Sans",monospace;letter-spacing:.5em;color:var(--grn);background:rgba(8,20,15,.8);padding:8px 8px 8px 20px}
-.tsub{display:inline-block;margin:6px 0 0;color:#fff3b0;font-size:26px;font-weight:700;letter-spacing:.1em;background:rgba(8,20,15,.85);padding:6px 18px;text-shadow:2px 2px 0 #7a4a12;animation:eshake .5s steps(2) infinite}
+.tsub{margin:4px 0 0;color:#fff;font-weight:700;letter-spacing:.12em;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.55);animation:tsubfloat 2.6s ease-in-out infinite}
+@keyframes tsubfloat{0%,100%{transform:translateY(0);opacity:.88}50%{transform:translateY(-3px);opacity:1;text-shadow:0 2px 0 #000,0 0 10px rgba(255,207,74,.55)}}
 @keyframes eshake{0%{transform:rotate(-2deg) translate(-2px,1px)}25%{transform:rotate(2deg) translate(2px,-1px)}50%{transform:rotate(-1deg) translate(1px,2px)}75%{transform:rotate(1.5deg) translate(-1px,-2px)}100%{transform:rotate(-2deg)}}
 .saint{display:inline-block;margin:10px 0 0;color:#ff8fa0;letter-spacing:.2em;font-size:14px;background:rgba(8,20,15,.8);padding:4px 12px}.saint:empty{display:none}
 #tbot{position:fixed;left:50%;top:66vh;transform:translateX(-50%);width:min(640px,92vw);text-align:left}
@@ -219,3 +220,12 @@ h4 span{color:#4c6a5c}
 .bump{display:inline-block;animation:bumpk .35s cubic-bezier(.2,1.8,.4,1)}
 @keyframes bumpk{0%{transform:scale(1.5)}100%{transform:none}}
 #cap{font-size:34px;padding:12px 26px}
+
+/* LNN headline crawl */
+#xNews{position:fixed;left:0;right:0;bottom:0;height:40px;display:flex;background:#140608;border-top:3px solid #ff5a5a;z-index:4;overflow:hidden}
+.xlabel{flex:none;background:#ff3b3b;color:#fff;font:700 18px/40px "Pixelify Sans",monospace;letter-spacing:.14em;padding:0 16px;animation:xblink 1s steps(2) infinite}
+@keyframes xblink{50%{background:#b81d1d}}
+.xnwrap{flex:1;overflow:hidden}
+.xntrack{display:inline-block;white-space:nowrap;padding-left:30px;animation:xhalf 110s linear infinite;color:#ffe9e9;font:600 18px/40px "JetBrains Mono",monospace;letter-spacing:.04em}
+.xntrack i{color:#ff5a5a;font-style:normal;margin:0 22px}
+@keyframes xhalf{to{transform:translateX(-50%)}}
