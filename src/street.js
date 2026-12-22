@@ -145,12 +145,44 @@ export function drawSpot(R,g,K,kind,x,by,now,state={}){const t=now/1000;
     R(x-6,by-3,56,3,"#3a8040");R(x-6,by-3,56,1,"#57a04a");for(let k=-6;k<50;k+=2)R(x+k,by-4-((k*7)%3===0?1:0),1,1,"#6ab85a");
     for(const w of st.wet){w.t-=dt;if(w.t>0)R(Math.round(w.x),by-3,2,1,"#2b6534")}st.wet=st.wet.filter(w=>w.t>0);
     // impact sprinkler: ticks across in steps, then sweeps back
-    const cyc=t%6,ph=cyc<4.6?cyc/4.6:1-(cyc-4.6)/1.4,step=cyc<4.6?Math.floor(ph*18)/18:ph,ang=(-0.95+step*1.9);
-    const hx=x+22,hy=by-7;R(hx-2,by-4,5,1,"#3a3a3a");R(hx-1,by-6,3,2,"#5a5a5a");R(hx,by-8,1,2,"#7a7a7a");const nx=Math.round(Math.sin(ang)*2);R(hx+nx,by-9,1,1,"#c4c9d2");R(hx-nx,by-8,1,1,"#4a4a4a");
+    const hx=x+22,hy=by-7,ms=st.mouse,G=60;let tgt=null,ang,spd=null;
+    if(ms&&now-ms.t<3500&&ms.y<by-2&&Math.abs(ms.x-hx)<170)tgt=ms;
+    if(tgt){const dx=tgt.x-hx,dy=tgt.y-(by-9);const dir=Math.atan2(dx,-dy);let a=Math.max(-1.25,Math.min(1.25,dir*.55));
+      // solve the launch speed that lands the arc on the cursor
+      if(Math.abs(dx)<3){spd=Math.sqrt(2*G*Math.max(6,-dy))*1.04;a=0}else{const den=2*Math.sin(a)**2*(dy+dx/Math.tan(a));spd=den>0?Math.sqrt(G*dx*dx/den):null;if(!spd||!isFinite(spd)){a=dir*.4;const d2=2*Math.sin(a)**2*(dy+dx/Math.tan(a));spd=d2>0?Math.sqrt(G*dx*dx/d2):70}}
+      spd=Math.max(16,Math.min(95,spd));st.aim=(st.aim??a)+(a-(st.aim??a))*.2;ang=st.aim;st.spd=(st.spd??spd)+(spd-(st.spd??spd))*.25;spd=st.spd;st.lastAim=now}
+    else{const cyc=t%6,ph=cyc<4.6?cyc/4.6:1-(cyc-4.6)/1.4,step=cyc<4.6?Math.floor(ph*18)/18:ph,auto=-0.95+step*1.9;
+      const back=st.lastAim&&now-st.lastAim<800;st.aim=back?st.aim+(auto-st.aim)*.08:auto;ang=st.aim;st.spd=null}R(hx-2,by-4,5,1,"#3a3a3a");R(hx-1,by-6,3,2,"#5a5a5a");R(hx,by-8,1,2,"#7a7a7a");const nx=Math.round(Math.sin(ang)*2);R(hx+nx,by-9,1,1,"#c4c9d2");R(hx-nx,by-8,1,1,"#4a4a4a");
     // spray droplets with gravity
-    for(let i=0;i<4;i++){const sp=38+Math.random()*10,a2=ang+(Math.random()-.5)*.08;st.d.push({x:hx+nx,y:by-9,vx:Math.sin(a2)*sp*.75,vy:-Math.cos(a2)*sp,l:0,b:Math.random()<.35})}
-    for(const p of st.d){p.vy+=60*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l+=dt;if(p.y>=by-3&&p.vy>0){p.dead=true;if(!p.s){st.wet.push({x:p.x,t:1.5});if(Math.random()<.4)for(let k=0;k<2;k++)st.d.push({x:p.x,y:by-4,vx:(Math.random()-.5)*14,vy:-10-Math.random()*8,l:0,s:true,b:true})}}
+    for(let i=0;i<(spd?5:4);i++){const sp=spd?spd*(.97+Math.random()*.06):38+Math.random()*10,a2=ang+(Math.random()-.5)*(spd?.04:.08),k=spd?1:.75;st.d.push({x:hx+nx,y:by-9,vx:Math.sin(a2)*sp*k,vy:-Math.cos(a2)*sp,l:0,b:Math.random()<.35})}
+    for(const p of st.d){p.vy+=G*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l+=dt;if(p.y>=by-3&&p.vy>0){p.dead=true;if(!p.s){st.wet.push({x:p.x,t:1.5});if(Math.random()<.4)for(let k=0;k<2;k++)st.d.push({x:p.x,y:by-4,vx:(Math.random()-.5)*14,vy:-10-Math.random()*8,l:0,s:true,b:true})}}
       const px=Math.round(p.x),py=Math.round(p.y);if(p.s){R(px,py,1,1,"#cfeeff")}else{R(px,py,1,1,p.b?"#ffffff":"#7ccaf4");if(p.vy<0)R(px,py+1,1,1,"#4aa8e0")}}
-    st.d=st.d.filter(p=>!p.dead&&p.l<3);if(st.d.length>400)st.d.splice(0,st.d.length-400);
+    st.d=st.d.filter(p=>!p.dead&&p.l<4&&p.y>-400);if(st.d.length>400)st.d.splice(0,st.d.length-400);
     return}
   if(kind==="stand"){g.drawImage(K.stand,x,by-36);return}}
+
+// big pixel text: the 3x5 font drawn at 2x
+function text2(P,s,x,y,col,shadow){if(shadow){text((a,b,c)=>P(x+(a-x)*2+1,y+(b-y)*2+1,c,2,2),s,x,y,shadow)}text((a,b,c)=>P(x+(a-x)*2,y+(b-y)*2,c,2,2),s,x,y,col)}
+// roadside billboard that replaces the 10 subs button
+export function billboard(fell){const W=74,H=50;return paint(W,H,P=>{
+  // legs + catwalk
+  P(14,30,"#4a4a52",3,20);P(57,30,"#4a4a52",3,20);P(15,30,"#6a6a72",1,20);P(58,30,"#6a6a72",1,20);for(let y=32;y<50;y+=6){P(17,y,"#3a3a42",40,1)}
+  P(4,29,"#3a3a42",66,2);P(4,29,"#6a6a72",66,1);for(let x=6;x<68;x+=4)P(x,26,"#5a5a62",1,3);P(4,26,"#5a5a62",66,1);
+  // board
+  P(2,0,"#2a1e14",70,26);P(4,2,"#ffb43c",66,22);P(4,2,"#ffcc58",66,8);P(4,10,"#ffbe46",66,2);P(4,19,"#f09a2e",66,5);
+  P(4,2,"#fff0a0",66,1);P(4,23,"#c86a1a",66,1);
+  if(!fell){const a="CLICK ME FOR",b="10 SUBS";text(P,a,4+((66-textW(a))>>1),4,"#3a1a00");text2(P,b,4+((66-textW(b)*2)>>1),11,"#ffffff","#5a2400")}
+  else{const a="YOU FELL",b="FOR IT";text(P,a,4+((66-textW(a))>>1),4,"#3a1a00");text2(P,b,4+((66-textW(b)*2)>>1),11,"#ffffff","#5a2400")}
+  // spot lamps
+  P(12,27,"#2a2a32",4,2);P(36,27,"#2a2a32",4,2);P(58,27,"#2a2a32",4,2)})}
+// the money cloud that replaces the make it rain button
+export function moneyCloud(){const W=70,H=50;return paint(W,H,P=>{const R=rng(42);const blobs=[[16,16,11],[30,11,13],[46,14,12],[57,19,9],[24,22,10],[42,23,11]];
+  const ramp=["#1d4a30","#2a6a44","#3a8a58","#57b07a","#8ad8a8"];
+  for(let y=0;y<34;y++)for(let x=0;x<W;x++){let best=-1;for(const [bx,by,br] of blobs){const d=1-Math.hypot(x-bx,y-by)/br;if(d>best)best=d}if(best<0)continue;
+    const l=.25+best*.55+(1-y/34)*.35+(fbmLite(x,y)-.5)*.15;P(x,y,best<.08?"#143424":ramp[dq(l,5,x,y)])}
+  // $ in the cloud
+  const D=[".111.","1.1..",".111.","..1.1",".111."];for(let i=0;i<5;i++)for(let j=0;j<5;j++)if(D[i][j]==="1"){P(31+j*2,10+i*2,"#ffcf4a",2,2)}P(33,8,"#ffcf4a",2,2);P(33,20,"#ffcf4a",2,2);
+  // strings + sign
+  P(18,30,"#d8d0c0",1,7);P(52,30,"#d8d0c0",1,7);P(10,37,"#2a1e14",50,12);P(11,38,"#3ddc84",48,10);P(11,38,"#8af0b8",48,1);P(11,47,"#1d9b58",48,1);
+  const t="MAKE IT RAIN";text(P,t,11+((48-textW(t))>>1),41,"#06120c")})}
+function fbmLite(x,y){return (Math.sin(x*.7+y*.3)*.5+Math.sin(x*.21-y*.9)*.5+2)/4}

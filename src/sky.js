@@ -250,7 +250,7 @@ export function drawSky(w,now){
   for(;i<w.L.length;i++){const m=w.L[i];if(m.a>hi)break;if(m.skip)continue;const y=w.ys(m.a,m.p)/PX;if(y<-140||y>lh+140)continue;const x=m.x*lw-sx*m.p*.25,ph=m.a*.013;
     switch(m.k){
       case "flock":for(let q=0;q<4;q++)at(K.bird[((now/150|0)+q)%2],x+q*10+Math.round(Math.sin(t+q+ph)*2),y+(q%2)*5);break;
-      case "bill":at(((now/400+m.v)|0)%2?K.bill:K.billF,x,y+Math.round(Math.sin(t*2+ph)*2));break;
+      case "bill":break;
       case "bar":at(K.bar,x,y+Math.round(Math.sin(t+ph)*2));break;
       case "coinf":at(K.coin,x,y+Math.round(Math.sin(t*1.5+ph)*2));break;
       case "barf":at(K.bar,x,y+Math.round(Math.sin(t*1.2+ph)*2));break;

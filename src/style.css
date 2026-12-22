@@ -249,3 +249,5 @@ body.road #cChat,body.road #rainBtn,body.road #bait,body.road #roadHint{opacity:
 #cChat,#rainBtn,#bait,#roadHint{transition:opacity .3s}
 #title h1,#title h2,#title .tsub,#title .saint{transition:opacity .35s}
 body.road #title h1,body.road #title h2,body.road #title .tsub,body.road #title .saint{opacity:0!important;animation:none!important}
+
+#rainBtn,#bait{display:none!important}

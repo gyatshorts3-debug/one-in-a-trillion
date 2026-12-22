@@ -32,7 +32,7 @@ const ease=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
 function moveCam(to,d){camF=world.cam;camTo=to;camT0=performance.now();camD=rm?1:d}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function img(k,s){const c=S[k];return`<img src="${S.url[k]}" width="${c.width*s}" height="${c.height*s}" alt="">`}
-function setState(s){gen++;state=s;body.dataset.s=s;if(s!=="title"){world.camXTo=0;world.camX=0;body.classList.remove("road")}}
+function setState(s){gen++;state=s;body.dataset.s=s;world.titleProps=s==="title";if(s!=="title"){world.camXTo=0;world.camX=0;body.classList.remove("road")}}
 // scroll down the road to the mansion on the start screen
 const roadMax=()=>world.M.len-14;
 function roadTo(v){world.camXTo=Math.max(0,Math.min(roadMax(),v));body.classList.toggle("road",world.camXTo>20)}
@@ -73,7 +73,7 @@ $("enterBtn").addEventListener("click",()=>{startAudio();A.SFX.blip();title()});
 
 /* ---------- title ---------- */
 function title(){
-  setState("title");world.setZoom(5,.2);moveCam(.04*innerHeight/world.SC,1200);world.rate=.03;world.tierLines=null;world.riseSprite=null;
+  setState("title");world.setZoom(5,.2);moveCam(.04*innerHeight/world.SC,1200);world.rate=0;world.parts=[];world.tierLines=null;world.riseSprite=null;
   $("climbNo").textContent="CLIMB #"+(store.get("climbs",0)+1);
   if(audioOn&&(!A.currentSong()||A.isGame())) A.playSong("title");
 }
@@ -300,13 +300,15 @@ $("rpSkip").addEventListener("click",()=>{rpTok++;setState("results");moveCam(cu
 /* ---------- easter egg clicks on the world ---------- */
 $("fx").addEventListener("click",e=>{if(performance.now()-dragged<250)return;
   for(const h of world.hits){if(e.clientX>=h.x&&e.clientX<=h.x+h.w&&e.clientY>=h.y&&e.clientY<=h.y+h.h){
-    if(h.id==="door"&&!world.doorBusy){world.doorBusy=true;A.SFX.door();const d0=world.doorDefault||0;world.doorTarget=1-d0;setTimeout(()=>{A.SFX.door();world.doorTarget=d0},4200);setTimeout(()=>world.doorBusy=false,5200)}
+    if(h.id==="door"&&!world.doorBusy){world.doorBusy=true;A.SFX.door();const d0=world.doorDefault||0,hold=world.opt.garage==="new"?6500:4200;world.doorTarget=1-d0;setTimeout(()=>{A.SFX.door();world.doorTarget=d0},hold);setTimeout(()=>world.doorBusy=false,hold+1000)}
     if(h.id==="wren"||h.id==="succ"){const L=SAY[h.id];let s;do{s=L[Math.random()*L.length|0]}while(L.length>1&&world.speech&&world.speech.text===s);world.speech={who:h.id,text:s,until:performance.now()+3200};h.id==="succ"?A.SFX.beep():A.SFX.blip()}
-    if(h.id==="cup"&&world.roachX===null){A.SFX.lift();world.roachX=Math.round(world.lw*world.gxf)+77;if(rm)world.cupLift=12}
+    if(h.id==="rain"&&!$("rainBtn").disabled){$("rainBtn").click();world.rainHot=performance.now()+3000}
+    if(h.id==="subs"){$("bait").click();world.baitFell=performance.now()+2500}
+    if(h.id==="cup"&&world.roachX===null){A.SFX.lift();world.roachX=Math.round(world.lw*world.gxf-(world.camX||0))+(world.opt.garage==="new"?99:77);if(rm)world.cupLift=12}
     if(h.id==="sprinkler"&&!world.sprinklerGone){A.SFX.blip();modal("Let him in?",["NO","NO"],()=>{A.SFX.nope();world.sprinklerGone=true;setTimeout(()=>world.sprinklerGone=false,20000)})}
     return;}}
 });
-$("fx").addEventListener("mousemove",e=>{let on=false;for(const h of world.hits){if(e.clientX>=h.x&&e.clientX<=h.x+h.w&&e.clientY>=h.y&&e.clientY<=h.y+h.h&&!(h.id==="cup"&&world.roachX!==null))on=true}$("fx").style.cursor=on?"pointer":"default"});
+$("fx").addEventListener("mousemove",e=>{world.mouse={x:e.clientX/world.PX,y:e.clientY/world.PX,t:performance.now()};let on=false;world.bbHover=false;for(const h of world.hits){if(h.id==="subs"&&e.clientX>=h.x&&e.clientX<=h.x+h.w&&e.clientY>=h.y&&e.clientY<=h.y+h.h)world.bbHover=true}for(const h of world.hits){if(e.clientX>=h.x&&e.clientX<=h.x+h.w&&e.clientY>=h.y&&e.clientY<=h.y+h.h&&!(h.id==="cup"&&world.roachX!==null))on=true}$("fx").style.cursor=on?"pointer":"default"});
 function modal(text,btns,cb){$("mtext").textContent=text;$("mbtns").innerHTML=btns.map((b,i)=>`<button class="notch" data-i="${i}">${esc(b)}</button>`).join("");body.classList.add("modal");
   $("mbtns").onclick=e=>{const b=e.target.closest("button");if(!b)return;body.classList.remove("modal");cb&&cb(+b.dataset.i)}}
 
