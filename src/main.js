@@ -9,7 +9,6 @@ import {loadBank} from "./bankload.js";
 import {Run,money,worthOf,percentile,ledger,ROUND_SECONDS,MAX_POINTS} from "./engine.js";
 import {makeSprites,TIERS,World} from "./art.js";
 import * as A from "./audio.js";
-import {initMansion} from "./mansion.js";
 
 const $=id=>document.getElementById(id);
 const body=document.body;
@@ -33,8 +32,16 @@ const ease=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
 function moveCam(to,d){camF=world.cam;camTo=to;camT0=performance.now();camD=rm?1:d}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function img(k,s){const c=S[k];return`<img src="${S.url[k]}" width="${c.width*s}" height="${c.height*s}" alt="">`}
-function setState(s){gen++;state=s;body.dataset.s=s;if(s!=="title"&&mansion)mansion.close()}
-let mansion=null;try{mansion=initMansion($("mansion"))}catch(e){console.error(e)}
+function setState(s){gen++;state=s;body.dataset.s=s;if(s!=="title"){world.camXTo=0;world.camX=0;body.classList.remove("road")}}
+// scroll down the road to the mansion on the start screen
+const roadMax=()=>world.M.len-14;
+function roadTo(v){world.camXTo=Math.max(0,Math.min(roadMax(),v));body.classList.toggle("road",world.camXTo>20)}
+addEventListener("wheel",e=>{if(state!=="title"||body.classList.contains("menu"))return;roadTo(world.camXTo+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*.35)},{passive:true});
+addEventListener("keydown",e=>{if(state!=="title"||body.classList.contains("menu"))return;if(e.key==="ArrowRight"||e.key==="d")roadTo(world.camXTo+48);if(e.key==="ArrowLeft"||e.key==="a")roadTo(world.camXTo-48)});
+let drag=null,dragged=0;
+addEventListener("pointerdown",e=>{if(state!=="title"||e.target.closest("button,a,#cChat"))return;drag={x:e.clientX,c:world.camXTo,moved:false}});
+addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>8)drag.moved=true;if(drag.moved)roadTo(drag.c-dx/world.PX)});
+addEventListener("pointerup",()=>{if(drag&&drag.moved)dragged=performance.now();drag=null});
 function shake(big){if(rm)return;body.classList.remove("shake","big-shake");void body.offsetWidth;body.classList.add(big?"big-shake":"shake")}
 function flash(){if(rm)return;const f=$("flash");f.style.transition="none";f.style.opacity=".85";requestAnimationFrame(()=>{f.style.transition="opacity .6s";f.style.opacity="0"})}
 
@@ -66,7 +73,7 @@ $("enterBtn").addEventListener("click",()=>{startAudio();A.SFX.blip();title()});
 
 /* ---------- title ---------- */
 function title(){
-  setState("title");world.setZoom(5,.2);moveCam(.04*innerHeight/world.SC,1200);world.rate=.07;world.tierLines=null;world.riseSprite=null;
+  setState("title");world.setZoom(5,.2);moveCam(.04*innerHeight/world.SC,1200);world.rate=.03;world.tierLines=null;world.riseSprite=null;
   $("climbNo").textContent="CLIMB #"+(store.get("climbs",0)+1);
   if(audioOn&&(!A.currentSong()||A.isGame())) A.playSong("title");
 }
@@ -290,7 +297,7 @@ $("replay").addEventListener("click",async()=>{
 $("rpSkip").addEventListener("click",()=>{rpTok++;setState("results");moveCam(curAlt(),600)});
 
 /* ---------- easter egg clicks on the world ---------- */
-$("fx").addEventListener("click",e=>{
+$("fx").addEventListener("click",e=>{if(performance.now()-dragged<250)return;
   for(const h of world.hits){if(e.clientX>=h.x&&e.clientX<=h.x+h.w&&e.clientY>=h.y&&e.clientY<=h.y+h.h){
     if(h.id==="door"&&!world.doorBusy){world.doorBusy=true;A.SFX.door();world.doorTarget=1;setTimeout(()=>{A.SFX.door();world.doorTarget=0},4200);setTimeout(()=>world.doorBusy=false,5200)}
     if(h.id==="wren"||h.id==="succ"){const L=SAY[h.id];let s;do{s=L[Math.random()*L.length|0]}while(L.length>1&&world.speech&&world.speech.text===s);world.speech={who:h.id,text:s,until:performance.now()+3200};h.id==="succ"?A.SFX.beep():A.SFX.blip()}

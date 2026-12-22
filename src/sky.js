@@ -1,104 +1,256 @@
-import {spr} from "./art.js";
+import {cv,paint,pmap,flipX,rot90,dq,rng,fbm,vnoise,sphere,cloudSprite,text,textW} from "./pix.js";
 
-const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+// altitude bands (world units). an average run ends near the moon, a great one reaches the edge
+export const BANDS=[[0,"rooftops"],[600,"low clouds"],[1800,"high clouds"],[3400,"sunset"],[5200,"twilight"],[7500,"edge of space"],[10500,"the moon"],[14500,"solar system"],[26000,"deep space"],[42000,"the edge"]];
 
-export const BANDS=[[0,"low sky"],[500,"clouds"],[2000,"sunset"],[4500,"twilight"],[8000,"space"],[20000,"deep space"]];
+export const SKY_STOPS=[[-200,[255,190,140]],[0,[150,210,255]],[600,[126,196,252]],[1800,[96,168,244]],[3000,[120,150,230]],[3600,[255,178,118]],[4300,[244,124,128]],[5000,[150,84,150]],[5800,[64,52,128]],[7000,[26,26,78]],[8500,[10,12,36]],[10500,[5,6,18]],[26000,[6,6,20]],[29000,[22,10,40]],[36000,[10,8,30]],[42000,[4,4,12]],[50000,[24,16,4]],[56000,[48,34,8]],[70000,[20,14,4]]];
 
-export const SKY_STOPS=[[-200,[255,190,140]],[0,[150,210,255]],[1400,[110,175,250]],[2100,[255,176,120]],[3000,[240,120,150]],[3900,[130,80,160]],[4800,[40,50,130]],[6500,[18,22,70]],[8000,[6,6,20]],[20000,[8,6,24]],[24000,[46,14,70]],[29000,[18,8,44]],[34000,[6,6,18]],[44000,[22,16,6]],[48000,[64,46,10]],[60000,[14,11,4]]];
-
-function disc(r,col){const d=r*2+1;return spr(d,d,P=>{for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const q=Math.hypot(x,y);if(q<=r+.3){const c=col(x,y,q,r);if(c)P(x+r,y+r,c)}}})}
+const OUT="#141824";
+// ---------- small hand drawn sprites ----------
+function birds(){const pal={"1":"#26304a","2":"#4b5a7a"};
+  return [pmap(["2.......2","12.....21",".12...21.","..12121..","...111..."],pal),pmap(["...111...","..12121..",".12...21.","12.....21"],pal)]}
+function geese(){const pal={w:"#f4f1ea",g:"#c9c3b6",b:"#ffa21f",k:"#3b2f2a"};
+  return [pmap(["..gg.......","...gg......","...wwwwwkb.","..wwwwwww..","...ggg....."],pal),pmap([".........","...wwwwwkb.","..wwwwwww..","...gg......","..gg......."],pal)]}
+function kiteTree(){
+  // a full round tree drawn on its own grid, with a kite tangled in the top right
+  const w=44,h=58,R=rng(5);
+  return paint(w,h,P=>{
+    const trunk="#6b4426",trunkD="#4a2e18",trunkL="#8a5a34";
+    for(let y=30;y<h;y++){const flare=y>h-5?(y-(h-5)):0;P(19-flare,y,trunkD,2,1);P(21-flare,y,trunk,3+flare,1);P(24,y,trunkL,1,1);P(25+flare,y,trunkD,1,1)}
+    for(let i=0;i<7;i++){P(14+i,30-i,trunk,2,1);P(25+i,31-i,trunk,2,1)}
+    const blobs=[[22,15,13],[12,20,9],[33,19,9],[16,9,8],[29,9,8],[22,24,10]];const ramp=["#1f4a2a","#2b6534","#3a8040","#57a04a","#7cc35a"];
+    for(let y=0;y<36;y++)for(let x=0;x<w;x++){let inside=-1,cy=0;for(const [bx,by,br] of blobs){const d=Math.hypot(x-bx,y-by)/br;if(d<1&&1-d>inside){inside=1-d;cy=by}}
+      if(inside<0)continue;const edge=inside<.1;let l=.62-(y-cy)/26-(x-22)/70+fbm(x*.35,y*.35,3,2)*.45-.22;if(edge)l-=.35;P(x,y,ramp[dq(l,ramp.length,x,y)])}
+    // kite: diamond, cross spars, bowed tail looping down through the leaves
+    const k=[[36,0],[35,1],[37,1],[34,2],[38,2],[33,3],[39,3],[34,4],[38,4],[35,5],[37,5],[36,6]];
+    for(let y=0;y<7;y++)for(let x=33;x<40;x++){const d=Math.abs(x-36)+Math.abs(y-3);if(d<=3)P(x,y,x<36?"#ff4f8b":(y<3?"#ffd23d":"#ff8a2a"))}
+    P(36,0,"#fff2f6",1,7);P(33,3,"#fff2f6",7,1);
+    const tail=[[36,7],[36,8],[35,9],[35,10],[36,11],[37,12],[37,13],[36,14],[35,15],[35,16]];tail.forEach(([x,y],i)=>{P(x,y,"#e9e4f2");if(i%3===1){P(x-1,y,i%2?"#5ad0ff":"#ff4f8b");P(x+1,y,i%2?"#5ad0ff":"#ff4f8b")}});
+  })}
+export function roofRow(lw){
+  // a far neighborhood silhouette strip that drops away first
+  const h=34,R=rng(77);return paint(lw+60,h,P=>{let x=0;while(x<lw+60){const w=26+R()*30|0,hh=12+R()*12|0,roof=["#5b4a6e","#6e4a52","#4a5b6e","#6b5a44"][R()*4|0],wall=["#c9b8d8","#d8c4b8","#b8c8d8","#d8d0b8"][R()*4|0];
+    const by=h;P(x,by-hh,wall,w,hh);for(let i=0;i<Math.ceil(w/2)+1;i++)P(x-1+i,by-hh-i,roof,Math.max(1,w+2-i*2),1);
+    if(R()<.6)P(x+(w*.7|0),by-hh-w/2-2,"#8a6a5a",3,5);for(let i=2;i<w-3;i+=6){P(x+i,by-hh+3,(R()<.5?"#ffe9a0":"#7a8aa8"),3,3)}
+    x+=w+(R()<.3?10+R()*12|0:2);if(R()<.35){P(x,h-18,"#4a3a2a",1,18);P(x-3,h-16,"#4a3a2a",7,1)}}})}
+function plane(){return paint(40,13,P=>{const b="#eef2f7",bs="#c8d0dc",bd="#9aa6b8";
+  P(4,5,b,31,4);P(3,6,b,1,3);P(35,6,b,2,3);P(37,7,b,1,1);P(4,8,bs,32,1);P(6,9,bd,28,1);
+  for(let i=0;i<11;i++)P(9+i*2,6,"#3a5a8a",1,1);P(33,6,"#3a5a8a",2,1);
+  P(2,0,"#d9364a",4,6);P(1,1,"#d9364a",1,4);P(3,1,"#ff6a7a",2,2);P(15,9,bd,12,2);P(17,11,"#7a8698",8,1);P(16,3,bs,7,2);P(18,10,"#4a4f5a",4,2);P(19,10,"#2a2f3a",2,1)})}
+function bagBalloon(){const W=28,H=44;return paint(W,H,P=>{const ramp=["#0f4a2a","#1d6b41","#2fb36c","#57d08a","#a8f0c4"];
+  for(let y=0;y<30;y++)for(let x=0;x<W;x++){const ny=(y-13)/14,wid=y<14?Math.sqrt(Math.max(0,1-ny*ny)):Math.max(0,1-Math.pow((y-14)/16,1.6));const nx=(x-13.5)/(13.5*wid+.01);if(Math.abs(nx)>1||wid<=0)continue;
+    const nz=Math.sqrt(Math.max(0,1-nx*nx));let l=.15+.85*Math.max(0,-nx*.55-ny*.45+nz*.6);const stripe=((x-13.5)/Math.max(1,wid*13.5)*3+3|0)%2;if(stripe)l*=.86;P(x,y,ramp[dq(l,ramp.length,x,y)])}
+  text(P,"$",12,10,"#ffe14a","#0f4a2a");P(11,29,"#0f4a2a",6,1);
+  for(let y=30;y<36;y++){P(9+(y-30)/3|0,y,"#5b3a1e");P(18-((y-30)/3|0),y,"#5b3a1e")}
+  P(9,36,"#8a5a2a",10,7);for(let y=37;y<43;y+=2)P(9,y,"#a8743a",10,1);for(let x=10;x<19;x+=2)P(x,36,"#6b4422",1,7);P(9,36,"#c79a5a",10,1);P(12,34,"#ff9a2a",4,2);P(13,33,"#ffe14a",2,1)})}
+function carpet(){const mk=f=>paint(34,8,P=>{for(let x=0;x<34;x++){const wy=Math.round(Math.sin((x+f*4)/5)*1);P(x,3+wy,"#9b1d34",1,3);P(x,3+wy,x%6<3?"#d23a52":"#b4233c",1,1);if(x%4===1)P(x,4+wy,"#ffcf4a",1,1);P(x,6+wy,"#5a0f1e",1,1)}P(0,2,"#ffcf4a",1,6);P(33,2,"#ffcf4a",1,6)});return [mk(0),mk(1),mk(2),mk(3)]}
+function jet(){return pmap(["......22..","......222.","1111111111b","..333....."],{"1":"#dfe6ef","2":"#9aa6b8","3":"#7a8698",b:"#3a5a8a"})}
+function stormCloud(){const c=cloudSprite(84,34,91,["#2a2f45","#3a4060","#50587a","#6b7396"]);return c}
+function bolt(){return pmap(["..1.","..1.",".11.",".1..","111.","..11","..1.",".1..",".1..","1..."],{"1":"#fff7a8"})}
+function setSun(){const r=40;return paint(r*2+1,r*2+1,P=>{const ramp=["#e0401e","#f06428","#ff8a30","#ffb040","#ffd860","#fff0a0"];for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const q=Math.hypot(x,y);if(q>r)continue;
+  if(y>6){const k=y-6,gap=1+Math.floor(k/9);if(k%7<gap)continue}
+  const l=1-(y+r)/(2*r)*.9;P(x+r,y+r,ramp[dq(l,ramp.length,x+r,y+r)])}})}
+function sunGlow(){const r=64;return paint(r*2+1,r*2+1,P=>{for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const q=Math.hypot(x,y)/r;if(q>1||q<.6)continue;const v=1-(q-.6)/.4;if(dq(v*.55,3,x+r,y+r)>0)P(x+r,y+r,"rgba(255,190,120,.45)")}})}
+function blimp(){const W=72,H=28;return paint(W,H,P=>{const ramp=["#5a606e","#7d8494","#a4abba","#cdd2dc","#eef1f5"];
+  for(let y=0;y<20;y++)for(let x=6;x<W;x++){const nx=(x-38)/32,ny=(y-10)/10;if(nx*nx+ny*ny>1)continue;const nz=Math.sqrt(1-nx*nx-ny*ny);const l=.12+.88*Math.max(0,-nx*.35-ny*.6+nz*.7);P(x,y,ramp[dq(l,ramp.length,x,y)])}
+  P(2,3,"#b4233c",8,5);P(4,1,"#b4233c",5,2);P(2,12,"#b4233c",8,5);P(5,17,"#b4233c",4,2);P(3,4,"#e8344e",5,2);P(3,13,"#e8344e",5,2);
+  P(28,20,"#3a3f4a",22,6);P(29,21,"#5b606b",20,4);for(let i=0;i<5;i++)P(31+i*4,22,"#ffe9a0",2,2);P(28,26,"#2a2f3a",22,1);
+  text(P,"LICKY",29,7,"#c0283e","#7d8494")})}
+function satellite(){const mk=gl=>paint(30,13,P=>{for(const ox of [0,20]){P(ox,3,"#1d3a70",10,7);for(let i=0;i<5;i++)for(let j=0;j<3;j++)P(ox+1+i*2-(i>0?0:0),4+j*2,gl&&i===(ox?1:3)&&j===1?"#e8f6ff":"#3a6ac0",1,1);P(ox,3,"#7d8494",10,1);P(ox,9,"#4a5266",10,1)}
+  P(10,6,"#9aa0a6",10,1);P(11,3,"#e8b830",8,7);P(11,3,"#ffd860",8,2);P(11,8,"#b88a18",8,2);P(13,0,"#c9ced6",1,3);P(12,0,"#c9ced6",3,1);P(14,10,"#e8344e",1,2)});return [mk(0),mk(1)]}
+function weatherBalloon(){const c=cv(16,34),g=c.getContext("2d");g.drawImage(sphere(7,["#9aa3b0","#c4cbd6","#e6eaf0","#ffffff"]),0,0);g.fillStyle="#c9ced6";g.fillRect(7,15,1,12);g.fillStyle="#f0a030";g.fillRect(4,27,8,6);g.fillStyle="#b87a18";g.fillRect(4,32,8,1);g.fillStyle="#3a3f4a";g.fillRect(6,29,4,2);return c}
+function station(){return paint(96,40,P=>{
+  for(const ox of [0,74])for(let i=0;i<2;i++){P(ox,6+i*16,"#1d3a70",22,12);for(let a=0;a<10;a++)for(let b=0;b<5;b++)P(ox+1+a*2,7+i*16+b*2,"#3a6ac0",1,1);P(ox,6+i*16,"#9aa0a6",22,1)}
+  P(22,18,"#9aa0a6",52,3);const mod=(x,y,w,h)=>{const ramp=["#6b7180","#9aa0ac","#c4c9d2","#e8ebf0"];for(let j=0;j<h;j++){const l=1-Math.abs(j-h*.35)/h*1.6;for(let i=0;i<w;i++)P(x+i,y+j,ramp[dq(l,4,x+i,y+j)])}};
+  mod(30,12,36,14);mod(42,4,12,9);mod(42,26,12,9);P(30,16,"#3a3f4a",36,1);for(let i=0;i<6;i++)P(33+i*5,19,"#ffe9a0",2,2);
+  text(P,"LICKY",37,13,"#c0283e");P(47,0,"#c9ced6",1,4);P(46,0,"#e8344e",3,1)})}
+function moonSprite(){const r=76,cr=[[-30,-22,13],[24,-40,9],[18,22,17],[-44,30,10],[48,12,7],[-8,-58,7],[-56,-6,9],[42,44,8],[0,4,6],[-20,52,6]];
+  const ramp=["#3a3a4a","#5a5a6c","#7c7c8e","#a2a2b2","#c8c8d4","#ececf4"];
+  return sphere(r,ramp,{amb:.06,tex:(nx,ny,nz,x,y,l)=>{for(const [cx,cy,cr2] of cr){const d=Math.hypot(x-cx,y-cy);if(d<cr2){const inner=d<cr2-2;return {mul:inner?.62:(x-cx+y-cy<0?.55:1.25)}}}return {add:(fbm(x*.08,y*.08,9,3)-.5)*.22}}})}
+function flag(){return paint(16,22,P=>{P(1,0,"#d8dce4",1,22);P(2,1,"#d9364a",13,9);P(2,1,"#ff5a6e",13,2);P(2,9,"#a01e32",13,1);text(P,"L",7,3,"#ffffff")})}
+function moonBase(){return paint(46,16,P=>{const dome=(cx,r)=>{for(let y=-r;y<=0;y++)for(let x=-r;x<=r;x++)if(Math.hypot(x,y)<=r){const l=.3+(-x-y)/(r*2.2);P(cx+x,14+y,["#8a95a8","#b4c0d4","#dce6f4","#ffffff"][dq(l,4,cx+x,14+y)])}};
+  dome(10,8);dome(26,6);dome(38,5);P(0,14,"#6b6b7c",46,2);P(16,9,"#c9ced6",4,2);P(30,10,"#c9ced6",4,2);P(9,4,"#ffe9a0",2,2);P(25,8,"#ffe9a0",2,2);P(26,1,"#c9ced6",1,7);P(25,1,"#e8344e",3,1)})}
+function marsSprite(){return sphere(30,["#4a160c","#7a2614","#a8401e","#d0602c","#f08a4a"],{tex:(nx,ny,nz,x,y)=>{if(ny<-.82)return {ramp:["#8a8f98","#c9ced6","#ffffff"]};return {add:(fbm(x*.12,y*.12,21,3)-.5)*.5}}})}
+function jupiterSprite(){const bands=[["#6b4a32","#8a6444","#b08a64","#d4b088"],["#8a5a3a","#b07a4e","#d49a68","#f0c08a"],["#a89880","#c8b8a0","#e8dcc4","#fff4e0"],["#6a3a24","#8a4e30","#b06a40","#d08a58"]];
+  return sphere(64,bands[2],{amb:.1,tex:(nx,ny,nz,x,y)=>{const sx=Math.atan2(nx,nz);const w=Math.sin(sx*3+ny*9)*.04;const lat=ny+w+(fbm(sx*4,ny*14,31,2)-.5)*.08;
+    const sp=Math.hypot((sx-.35)*1.5,(ny-.32)*3.2);if(sp<.22)return {ramp:sp<.13?["#7a1e10","#a8301a","#d04a28","#f06a40"]:["#8a3a20","#b05230","#d47048","#f09068"]};
+    const b=((lat+1)*5.5|0)%4;return {ramp:bands[[2,0,2,1,3,2,1,0,2,3,1][((lat+1)*5.5|0)%11]]}}})}
+function saturnSprite(){const r=34,c=cv(160,90),g=c.getContext("2d");const ring=(front)=>{const pc=paint(160,90,P=>{for(let y=0;y<90;y++)for(let x=0;x<160;x++){const u=(x-80)/76,v=(y-45)/17;const d=Math.hypot(u,v);if(d>1||d<.56)continue;if(front?y<45:y>=45)continue;if(d>.78&&d<.82)continue;const l=.4+(1-d)*.8+((d*40|0)%3===0?-.15:0);P(x,y,["#8a7a54","#b4a070","#d8c48a","#f4e4b0"][dq(l,4,x,y)])}});return pc};
+  g.drawImage(ring(false),0,0);g.drawImage(sphere(r,["#6a5a34","#94804c","#bca46a","#e0cc90","#fff0c0"],{tex:(nx,ny)=>({mul:((ny+1)*6|0)%2?.88:1})}),80-r,45-r);g.drawImage(ring(true),0,0);return c}
+function asteroids(){const shapes=[["..1111..",".112211.","11233211","12333321","12333321","11233211",".112211.","..1111.."],["...11....","..1221...",".123321..","1233332.1","12333321.",".1223211.","..11111.."],[".111..","12211.","123321","123321",".1221.","..11.."]];
+  const out=[];for(const sh of shapes){const g1=pmap(sh,{"1":"#4a4640","2":"#7a7468","3":"#a49c8a"});const gold=paint(g1.width,g1.height,(P,x)=>{x.drawImage(g1,0,0);P(Math.floor(g1.width/2),Math.floor(g1.height/2),"#ffcf4a");P(Math.floor(g1.width/2)-1,Math.floor(g1.height/2)+1,"#ffe88a");P(Math.floor(g1.width/2)+1,Math.floor(g1.height/2)-1,"#c8901a")});out.push([0,1,2,3].map(k=>rot90(gold,k)))}return out}
+function spaceRoach(){const body=f=>pmap([
+  ".a............a.....",
+  "..a..........a......",
+  "...a........a.......",
+  "....bbb..bbb........",
+  "...bhhhbbhhhb.......",
+  "..bhhsshhsshhb......",
+  ".bdhsssshssssdb.....",
+  ".bddsssshssssddb....",
+  ".bdddsssshsssdddb...",
+  "..bdddsssshssddb....",
+  "...bbdddddddddb.....",
+  f?"..l..l...l..l.......":"...l..l.l..l........",
+  f?".l..l.....l..l......":"..l..l...l..l.......",
+],{a:"#5a3418",b:"#2a1408",h:"#3a2210",s:"#8a4e22",d:"#6a3a18",l:"#2a1408"});
+  const mk=f=>paint(34,30,(P,x)=>{for(let y=0;y<30;y++)for(let i=0;i<34;i++){const d=Math.hypot((i-16.5)/16,(y-14.5)/14);if(d<1&&d>.9)P(i,y,"#bfe6ff");else if(d<=.9&&d>.84)P(i,y,"rgba(191,230,255,.35)");else if(d<=.84)P(i,y,"rgba(150,210,255,.10)")}
+    x.drawImage(body(f),7,9);P(8,5,"#ffffff",4,1);P(7,6,"#ffffff",1,3);P(11,6,"#e8f6ff",1,1);P(26,20,"#e8f6ff",1,2);P(13,29,"#7d8494",8,1);P(14,28,"#9aa0a6",6,1)});return [mk(0),mk(1)]}
+function wreckSprite(){return paint(64,34,P=>{const hull=(x,y,w,h)=>{for(let j=0;j<h;j++){const l=1-j/h*1.1;for(let i=0;i<w;i++)P(x+i,y+j,["#4a4f5c","#6e7484","#9aa0ae","#c4c9d4"][dq(l,4,x+i,y+j)])}};
+  hull(4,12,22,12);for(let j=0;j<12;j++)P(26+(j%3===0?1:0),12+j,"#2a2e38",2-(j%2),1);P(2,14,"#e8344e",2,8);P(8,15,"#5ad0ff",4,3);P(14,15,"#5ad0ff",4,3);P(9,16,"#e8f6ff",1,1);
+  hull(36,6,16,10);for(let j=0;j<10;j++)P(35-(j%2),6+j,"#2a2e38",1,1);P(52,7,"#7d8494",6,3);P(56,5,"#7d8494",3,2);hull(32,24,10,5);hull(48,22,6,4);P(30,10,"#ffb020",2,2);P(33,4,"#ff6a2a",2,1);P(44,20,"#ffd860",1,1)})}
+function comet(){const mk=f=>paint(48,7,P=>{for(let x=0;x<40;x++){const v=x/40;for(let y=-2;y<=2;y++){const a=v-Math.abs(y)*.22+(f&&x%5===0?.06:0);if(a<.05)continue;const i=dq(a,4,x,y+3);if(i>0)P(x,3+y,["","#5a7ab0","#a8c8f0","#e8f4ff"][i])}}P(40,2,"#ffffff",4,3);P(41,1,"#e8f4ff",2,5);P(39,3,"#ffffff",6,1)});return [mk(0),mk(1)]}
+function nebula(seed,ramp,w=380,h=220){const R=rng(seed);const pts=[];return {base:paint(w,h,P=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const nx=(x-w/2)/(w/2),ny=(y-h/2)/(h/2);const fall=1-Math.min(1,Math.pow(nx*nx+ny*ny*1.2,.8));if(fall<=0)continue;
+      const n=fbm(x*.018,y*.022,seed,5),fil=fbm(x*.05+n*2,y*.05,seed+7,3),dust=fbm(x*.03,y*.03,seed+3,4);let d=(n*.9+fil*.45-.5)*fall*2.1-(dust>.6?(dust-.6)*2.4:0);if(d<.08)continue;
+      const i=dq(Math.min(1,d),ramp.length,x,y);if(i>0)P(x,y,ramp[i])}
+    for(let i=0;i<140;i++){const x=R()*w|0,y=R()*h|0;P(x,y,R()<.25?"#ffffff":"#cfd8ff")}
+    for(let i=0;i<9;i++){const x=(w*.2+R()*w*.6)|0,y=(h*.25+R()*h*.5)|0,s=1+(R()*2|0);P(x-s,y,"#ffffff",s*2+1,1);P(x,y-s,"#ffffff",1,s*2+1);P(x,y,"#fffbe8")}}),
+    glow:paint(w,h,P=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const nx=(x-w/2)/(w/2),ny=(y-h/2)/(h/2);const n=fbm(x*.018,y*.022,seed,5);const d=(n-.52)*3*(1-Math.min(1,nx*nx+ny*ny*1.2));if(d<.2)continue;if(dq(d,3,x,y)>0)P(x,y,ramp[ramp.length-1])}})}}
+function galaxySprite(){const w=180,h=104,R=rng(13);return paint(w,h,P=>{const ramp=["","#2a2a6a","#4a4aa8","#7a7ad8","#b8b8f4","#fff0c8","#ffffff"];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=(x-w/2)/(w/2),v=(y-h/2)/(h/2)/.55;const r=Math.hypot(u,v),th=Math.atan2(v,u);if(r>1)continue;
+    const arm=Math.max(0,Math.cos(2*(th-Math.log(r+.05)*2.6)));const core=Math.exp(-r*r*18);let d=core*1.2+arm*Math.exp(-r*2.2)*.75*(.6+fbm(x*.08,y*.08,13,3)*.8)+(fbm(x*.15,y*.15,5,2)-.5)*.12;
+    const i=dq(Math.min(1,d),ramp.length,x,y);if(i>0)P(x,y,ramp[i])}for(let i=0;i<60;i++){const x=R()*w|0,y=R()*h|0;P(x,y,"#ffffff")}})}
+function blackHoleFrames(){const w=220,h=130;const ramp=["","#4a1406","#8a2a0a","#c84a12","#f07a20","#ffb44a","#ffe39a","#fffbe8"];
+  const frame=k=>paint(w,h,P=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const cx=x-w/2,cy=y-h/2;const rr=Math.hypot(cx,cy);
+      let d=0;// accretion disk
+      const u=cx/100,v=cy/20,rd=Math.hypot(u,v);if(rd<1&&rd>.3&&!(rr<28&&cy<0)){const th=Math.atan2(v,u)+k*Math.PI/8;const dop=1+(-u)*.5;d=Math.pow(1-rd,.6)*dop*(.65+.55*vnoise(th*6,rd*8,4))}
+      // lensed arc over the top and under the bottom
+      const ring=Math.abs(rr-34)/9;if(ring<1){const top=cy<0?1:.45;d=Math.max(d,(1-ring)*top*(.8+.3*vnoise(Math.atan2(cy,cx)*5+k,1,9)))}
+      if(rr<27.5)d=-1;if(rr>=27.5&&rr<29.2)d=Math.max(d,.95);
+      if(d<0){P(x,y,"#000000");continue}const i=dq(Math.min(1,d),ramp.length,x,y);if(i>0)P(x,y,ramp[i])}});
+  return [0,1,2,3].map(frame)}
+function trillionPlanet(){const r=84;const m=cv(r*2+1,r*2+1),mg=m.getContext("2d");mg.fillStyle="#000";mg.font=`bold ${Math.round(r*1.5)}px monospace`;mg.textAlign="center";mg.textBaseline="middle";mg.fillText("$",r,r+4);const md=mg.getImageData(0,0,r*2+1,r*2+1).data;
+  const inG=(x,y)=>x>=0&&y>=0&&x<=2*r&&y<=2*r&&md[(y*(2*r+1)+x)*4+3]>128;
+  const ramp=["#4a3004","#7a520c","#a87a16","#d4a42a","#f4cc48","#fff0a8"];
+  const s=sphere(r,ramp,{amb:.14,tex:(nx,ny,nz,x,y)=>{const px=x+r,py=y+r;if(inG(px,py))return {mul:inG(px+1,py+1)?.5:.42};if(inG(px+1,py+1)||inG(px+2,py+2))return {mul:1.35};return {add:(fbm(x*.07,y*.07,77,3)-.5)*.16+(((y+r)/9|0)%2?.03:0)}}});
+  const c=cv(r*2+60,r*2+40),g=c.getContext("2d");g.drawImage(s,30,20);return c}
+function coinRing(coin){const w=280,h=70;return paint(w,h,(P,x)=>{for(let i=0;i<26;i++){const a=i/26*Math.PI*2;const cx=w/2+Math.cos(a)*128,cy=h/2+Math.sin(a)*24;if(Math.sin(a)<0)continue;x.drawImage(coin,Math.round(cx-6),Math.round(cy-6))}})}
+function coinRingBack(coin){const w=280,h=70;return paint(w,h,(P,x)=>{for(let i=0;i<26;i++){const a=i/26*Math.PI*2;const cx=w/2+Math.cos(a)*128,cy=h/2+Math.sin(a)*24;if(Math.sin(a)>=0)continue;x.globalAlpha=.75;x.drawImage(coin,Math.round(cx-6),Math.round(cy-6))}})}
+function auroraSprite(seed,ramp,top){const w=560,h=130;return paint(w,h,P=>{for(let x=0;x<w;x++){const edge=Math.min(1,(1-Math.abs(x-w/2)/(w/2))*2.5);const base=h-24+Math.sin(x*.018+seed)*12+(fbm(x*.012,0,seed,3)-.5)*30;
+  const inten=(.45+.55*fbm(x*.02,seed,seed+5,3))*edge,ray=.82+.18*Math.sin(x*.45+Math.sin(x*.07)*3);
+  for(let y=0;y<h;y++){const up=base-y;if(up<-2)continue;const fall=up<0?1:Math.exp(-up/40);const v=fall*inten*ray;if(v<.06)continue;const r=up>34?top:ramp;const i=dq(v,r.length,x,y);if(i>0)P(x,y,r[i])}}})}
+function kite(){const mk=f=>paint(16,36,P=>{for(let y=0;y<9;y++)for(let x=0;x<9;x++){if(Math.abs(x-4)+Math.abs(y-4)<=4)P(x+3,y,x<4?"#5ad0ff":(y<4?"#ffd23d":"#ff4f8b"))}P(7,0,"#ffffff",1,9);P(3,4,"#ffffff",9,1);
+  for(let y=9;y<36;y++){const x=7+Math.round(Math.sin(y*.35+f*1.5)*2);P(x,y,"rgba(255,255,255,.8)");if(y%6===3){P(x-1,y,"#ff4f8b");P(x+1,y,"#ff4f8b")}}});return [mk(0),mk(1)]}
+function partyBalloons(){return paint(26,40,P=>{const cols=[["#c0283e","#e8344e","#ff8a9a"],["#1c6cb0","#2a92dc","#a8e4ff"],["#c89a10","#ffcf4a","#fff0a0"],["#1d8a4a","#3ddc84","#b6ffd4"]];const pos=[[6,6],[16,5],[11,13],[20,13]];
+  pos.forEach(([cx,cy],k)=>{for(let y=-5;y<=6;y++)for(let x=-4;x<=4;x++){const d=Math.hypot(x/4.3,y/5.6);if(d<=1)P(cx+x,cy+y,cols[k][d<.45&&x<0&&y<0?2:(d>.85?0:1)])}P(cx,cy+7,cols[k][0]);for(let y=cy+8;y<40;y++)P(cx+Math.round((13-cx)*(y-cy-8)/(32-cy)),y,"rgba(255,255,255,.7)")})})}
+function helicopter(){const mk=f=>paint(48,22,P=>{const body=["#1d2433","#2c3448","#3e4a66","#5a6a8a"];for(let y=6;y<18;y++)for(let x=16;x<38;x++){const d=Math.hypot((x-27)/11,(y-12)/6);if(d<=1)P(x,y,body[dq(1-d*.6-(y-6)/22,4,x,y)])}
+  P(29,8,"#8fd0ff",6,5);P(30,8,"#d8f4ff",2,2);P(2,10,"#2c3448",16,3);P(0,6,"#2c3448",3,7);P(1,5,"#c0283e",2,2);P(20,19,"#5a6a8a",16,1);P(22,18,"#5a6a8a",1,2);P(33,18,"#5a6a8a",1,2);P(26,4,"#2c3448",2,3);
+  const rot=f?[[6,4],[46,4]]:[[12,4],[40,4]];P(rot[0][0],3,"#9aa6b8",rot[1][0]-rot[0][0],1);P(0,f?4:9,"#9aa6b8",1,5-(f?0:3));text(P,"$",17,9,"#ffcf4a")});return [mk(0),mk(1)]}
+function earthCap(lw){const R=lw*1.25,h=150,w=lw;return paint(w,h,P=>{const cx=w/2,cy=R+28;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const d=Math.hypot(x-cx,y-cy);if(d>R+10)continue;
+    if(d>R){const v=1-(d-R)/10;const i=dq(v,3,x,y);if(i>0)P(x,y,i===2?"#7ad8ff":"#2a6ad0");continue}
+    const land=fbm(x*.03,y*.06,55,4)>.56,cloud=fbm(x*.05+9,y*.09,66,3)>.6;const shade=1-(y/h)*.55;let col;
+    if(cloud)col=["#9aa8c0","#d8e0ec","#ffffff"][dq(shade,3,x,y)];else if(land)col=["#2a4a1e","#3f6e2a","#6a8a3a","#a89060"][dq(shade*.9,4,x,y)];else col=["#0a2a6a","#123c8a","#1c56b0","#2a6ad0"][dq(shade,4,x,y)];
+    if(d>R-2)col="#9ae4ff";P(x,y,col)}})}
 
 export function makeSkySprites(S){
-  const K={};
-  K.bird=[0,1].map(f=>spr(7,3,P=>{P(2,1,"#1d2433",3,1);P(3,0,"#1d2433");if(f){P(0,0,"#1d2433",2,1);P(5,0,"#1d2433",2,1)}else{P(0,2,"#1d2433",2,1);P(5,2,"#1d2433",2,1)}}));
-  K.tree=spr(30,46,P=>{P(13,22,"#5b3a1e",5,24);P(11,40,"#5b3a1e",9,6);const g=["#2f7a3a","#3c9a48","#256030"];for(let y=0;y<26;y++)for(let x=0;x<30;x++){const d=Math.hypot((x-15)/15,(y-13)/13);if(d<1)P(x,y,g[(x*7+y*3)%3])}
-    P(19,3,"#ff4fa3",5,5);P(20,2,"#ff4fa3",3,1);P(20,8,"#ff4fa3",3,1);P(21,4,"#ffe14a",1,3);P(19,5,"#ffe14a",5,1);for(let i=0;i<9;i++)P(22+(i%2),9+i*2,i%3?"#ffe14a":"#5ad0ff",1,2)});
-  K.plane=spr(30,10,P=>{P(2,4,"#eef3f8",24,4);P(24,3,"#eef3f8",4,4);P(26,4,"#2c3e66",2,2);P(1,1,"#c94f7c",4,4);P(11,8,"#c9d3de",8,2);P(11,1,"#c9d3de",6,3);for(let i=0;i<5;i++)P(6+i*4,5,"#5ad0ff",2,1)});
-  K.bagBalloon=spr(22,32,P=>{for(let y=0;y<20;y++)for(let x=0;x<22;x++){const d=Math.hypot((x-11)/11,(y-11)/10);if(d<1)P(x,y,d>.85?"#1d6b41":(x<9&&y<9?"#7fe0a8":"#2fb36c"))}P(8,0,"#1d6b41",6,2);P(9,-1,"#c79a5a",4,2);
-    const D=["111","1..","111","..1","111"];D.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==="1")P(9+i,7+j,"#ffe14a")}));P(10,6,"#ffe14a");P(10,12,"#ffe14a");
-    P(5,20,"#5b3a1e",1,6);P(16,20,"#5b3a1e",1,6);P(4,26,"#8a5a2a",14,6);P(4,26,"#a8743a",14,1)});
-  K.carpet=spr(26,6,P=>{P(1,2,"#b4233c",24,3);P(0,2,"#ffcf4a",1,3);P(25,2,"#ffcf4a",1,3);for(let i=0;i<6;i++)P(3+i*4,3,"#ffcf4a",2,1);P(0,5,"#ffcf4a");P(25,5,"#ffcf4a")});
-  K.blimp=spr(54,20,P=>{for(let y=0;y<16;y++)for(let x=0;x<50;x++){const d=Math.hypot((x-25)/25,(y-8)/8);if(d<1)P(x+2,y,d>.88?"#8a8f98":(y<6?"#e9edf2":"#c9ced6"))}P(0,6,"#b4233c",4,4);P(1,3,"#b4233c",3,3);P(1,10,"#b4233c",3,3);P(22,15,"#5b5f68",12,4);P(24,16,"#ffe14a",2,2);P(28,16,"#ffe14a",2,2)});
-  K.goose=[0,1].map(f=>spr(9,4,P=>{P(1,2,"#f2f2f2",6,1);P(7,1,"#f2f2f2");P(8,1,"#ffb020");if(f){P(2,0,"#d8d8d8",2,2);P(4,0,"#d8d8d8",2,2)}else{P(2,3,"#d8d8d8",2,1);P(4,3,"#d8d8d8",2,1)}}));
-  const cr=[[-21,-15,9],[18,-27,6],[12,15,12],[-30,21,7],[33,9,5],[-6,-39,5],[-39,-3,6],[30,30,6]];
-  K.moon=disc(52,(x,y,q,r)=>{for(const [cx,cy,cr2] of cr){if(Math.hypot(x-cx,y-cy)<cr2)return Math.hypot(x-cx+1,y-cy+1)<cr2-1?"#b9b9c4":"#9c9cab"}return q>r-1.2?"#a8a8b6":(x+y<-26?"#f4f4fa":"#dcdce6")});
-  K.flag=spr(14,16,P=>{P(1,0,"#d8d8d8",1,16);P(2,0,"#e8344e",11,7);P(2,7,"#b4233c",11,1);const L=["1..","1..","1..","1..","111"];L.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==="1")P(6+i,1+j,"#ffffff")}))});
-  K.sat=spr(24,10,P=>{P(9,2,"#c9ced6",6,6);P(10,3,"#8a8f98",4,4);P(0,3,"#2c5aa0",8,4);P(16,3,"#2c5aa0",8,4);for(let i=0;i<4;i++){P(1+i*2,3,"#5ad0ff",1,4);P(17+i*2,3,"#5ad0ff",1,4)}P(11,0,"#d8d8d8",2,2);P(12,8,"#e8344e",1,2)});
-  K.wballoon=spr(12,24,P=>{for(let y=0;y<12;y++)for(let x=0;x<12;x++){if(Math.hypot(x-5.5,y-5.5)<6)P(x,y,x<5&&y<5?"#ffffff":"#e6e9ee")}P(5,12,"#9aa0a6",1,8);P(3,20,"#f0a030",5,4)});
-  const pl=(r,a,b,ring)=>disc(r,(x,y,q)=>q>r-1?b:(((y+r)/3|0)%2?a:b));
-  K.planets=[pl(10,"#e26a4a","#c24a32"),pl(14,"#4ab0e2","#2f86b8"),pl(8,"#b48ae8","#8a5cc8"),pl(12,"#e8c46a","#c89a3a"),pl(6,"#7ee08a","#4ab05c")];
-  K.ring=spr(48,14,P=>{for(let x=0;x<48;x++){const t=Math.abs(x-24)/24,h=Math.round(Math.sqrt(1-t*t)*6);P(x,7-h,"#e6d6a0");P(x,7+h,"#c8b478")}});
-  K.asteroid=[0,1,2].map(v=>spr(10,8,P=>{const m=[[2,0,6,1],[1,1,8,1],[0,2,10,4],[1,6,8,1],[3,7,4,1]];for(const [x,y,w,h] of m)P(x,y,"#6e6a62",w,h);P(2,2,"#8a857a",4,2);P(3+v,3,"#ffcf4a",2,2);P(6,5-v%2,"#ffe14a");P(1,4,"#4e4a44",2,1)}));
-  K.helmet=spr(22,18,P=>{for(let y=0;y<18;y++)for(let x=0;x<22;x++){const d=Math.hypot((x-11)/11,(y-9)/9);if(d<1&&d>.82)P(x,y,"#c9e8ff");else if(d<.82&&x<7&&y<6)P(x,y,"rgba(255,255,255,.55)")}});
-  K.jupiter=disc(46,(x,y,q,r)=>{if(Math.hypot(x-14,y-12)<9)return Math.hypot(x-14,y-12)<6?"#b84a2a":"#d4683e";if(q>r-1.2)return "#a8744a";const b=((y+r)/5|0)%4;return ["#e8c49a","#c8946a","#f0dab8","#b8805a"][b]});
-  K.wreck=spr(40,22,P=>{P(4,8,"#9aa0a6",14,8);P(18,10,"#7d838a",4,4);P(2,10,"#e8344e",2,4);P(6,10,"#5ad0ff",3,3);P(10,10,"#5ad0ff",3,3);P(26,4,"#9aa0a6",8,5);P(29,2,"#7d838a",3,2);P(24,15,"#9aa0a6",6,3);P(33,14,"#c9ced6",3,3);P(14,18,"#7d838a",3,2);P(20,6,"#ffb020",2,2);P(22,4,"#ff6a2a",2,2);P(12,4,"#5b5f68",2,4)});
-  K.galaxy=spr(110,70,P=>{const R=rng(7);for(let i=0;i<1600;i++){const arm=i%2,t=R()*4.2,rr=4+t*12+R()*5,ang=t*1.5+arm*Math.PI+(R()-.5)*.5;const x=55+Math.cos(ang)*rr*1.25,y=35+Math.sin(ang)*rr*.6;const c=rr<14?"#fff3c8":(R()<.5?"#b48ae8":"#8ab4ff");if(x>=0&&x<110&&y>=0&&y<70)P(Math.round(x),Math.round(y),c)}for(let y=-5;y<=5;y++)for(let x=-8;x<=8;x++)if(Math.hypot(x/8,y/5)<1)P(55+x,35+y,"#fff7dc")});
-  K.blackhole=spr(120,64,P=>{for(let y=0;y<64;y++)for(let x=0;x<120;x++){const dx=(x-60)/58,dy=(y-32)/14,d=Math.hypot(dx,dy);if(d<1&&d>.45){const c=d<.6?"#fff0b0":(d<.78?"#ffb040":"#e05a20");P(x,y,c)}}for(let y=-20;y<=20;y++)for(let x=-20;x<=20;x++){const d=Math.hypot(x,y);if(d<=20)P(60+x,32+y,d>18.5?"#ff8a30":"#000000")}for(let x=0;x<120;x++){const dx=(x-60)/58;if(Math.abs(dx)<1&&Math.abs(x-60)>20){const h=Math.round(Math.sqrt(1-dx*dx)*3);P(x,32-h,"#ffd890")}}});
-  K.trillion=disc(64,(x,y,q,r)=>{if(q>r-1.5)return "#a8700f";const D={"1":["01","11","01","01","11"]};const gl=x+y<-40?"#fff2a6":(x+y>50?"#c8901a":"#ffcf4a");return gl});
-  K.nebula=[["rgba(200,80,220,.10)"],["rgba(90,120,255,.10)"],["rgba(255,90,150,.08)"]];
-  K.sun=disc(30,(x,y,q,r)=>q>r-1.5?"#e05a20":(y>8&&((y/3|0)%2)?"#ff8a40":(x+y<-14?"#ffd890":"#ffa850")));
-  K.succ=S.succ;K.roach=S.roach;K.alfred=S.alfred;
+  const K={lazy:{}};
+  K.bird=birds();K.goose=geese();K.tree=kiteTree();K.plane=plane();K.bag=bagBalloon();K.carpet=carpet();K.jet=jet();K.storm=stormCloud();K.bolt=bolt();
+  K.sun=setSun();K.sunGlow=sunGlow();K.blimp=blimp();K.sat=satellite();K.wballoon=weatherBalloon();K.station=station();K.flag=flag();K.base=moonBase();
+  K.asteroid=asteroids();K.kite=kite();K.party=partyBalloons();K.heli=helicopter();K.roach=spaceRoach();K.wreck=wreckSprite();K.comet=comet();K.succ=S.succ;K.alfred=S.alfred;K.coin=S.pc;K.bar=S.pg;K.bill=S.al;K.billF=flipX(S.al);
+  const cl=[["#b8c8e0","#d4e0f0","#eaf1fa","#ffffff"],["#e0a080","#f0b890","#ffd0a8","#ffe6cc"],["#a06090","#c07aa0","#e09ab8","#f8c0d0"]];
+  K.cloud=[0,1,2].map(t=>[0,1,2,3,4].map(i=>cloudSprite(34+i*14,14+i*3,100+i+t*10,cl[t])));K.bigCloud=[0,1,2].map(i=>cloudSprite(150,40,300+i,cl[0]));
+  K.cirrus=[0,1].map(i=>paint(120,8,P=>{for(let x=0;x<120;x++){const y=4+Math.sin(x*.05+i)*2;const v=1-Math.abs(x-60)/60;if(dq(v*.8,3,x,y|0)>0)P(x,y|0,"rgba(255,255,255,.7)");if(x%3===0&&dq(v*.5,3,x,(y|0)+1)>0)P(x,(y|0)+1,"rgba(255,255,255,.45)")}}));
+  // big set pieces are drawn on first use
+  const L=K.lazy;const lazy=(k,f)=>Object.defineProperty(K,k,{get(){return L[k]||(L[k]=f())}});
+  lazy("moon",moonSprite);lazy("mars",marsSprite);lazy("jupiter",jupiterSprite);lazy("saturn",saturnSprite);lazy("galaxy",galaxySprite);lazy("hole",blackHoleFrames);lazy("trillion",trillionPlanet);
+  lazy("ringF",()=>coinRing(S.pc));lazy("ringB",()=>coinRingBack(S.pc));
+  lazy("nebula",()=>[nebula(41,["","#2a0a3a","#4a1460","#7a2490","#b040b0","#e070c8","#ffc0e8"]),nebula(52,["","#0a1a3a","#123060","#1e5090","#3a80c0","#70b8e8","#d0f0ff"]),nebula(63,["","#3a0a10","#6a1420","#a02a30","#d85a3a","#f8a060","#fff0c0"])]);
+  lazy("goldNeb",()=>nebula(88,["","#3a2604","#6a4608","#a8740e","#e0aa24","#ffe080","#fff8d8"]));
+  lazy("aurora",()=>{const gr=["","rgba(40,200,120,.18)","rgba(60,220,140,.34)","rgba(80,235,160,.55)","#7af0b4","#d8ffec"];return [auroraSprite(1,gr,["","rgba(150,90,230,.12)","rgba(170,110,240,.22)","rgba(200,140,255,.34)","rgba(220,180,255,.5)","#f0e0ff"]),auroraSprite(2,gr,["","rgba(230,90,190,.12)","rgba(240,110,200,.22)","rgba(250,140,215,.34)","rgba(255,180,230,.5)","#ffe0f4"])]});
+  K.planets=[[22,["#1a2a5a","#2a4a8a","#3a6ac0","#6a9ae0","#a8d0ff"]],[16,["#3a1a4a","#5a2a70","#8a4aa0","#b07ad0","#dab0f0"]],[12,["#2a4a2a","#3a6a3a","#5a9a4a","#8ac86a","#c0f09a"]],[18,["#4a3a1a","#7a5a2a","#a8803a","#d0a85a","#f0d890"]]].map(([r,ramp],i)=>sphere(r,ramp,{tex:(nx,ny,nz,x,y)=>({add:(fbm(x*.15,y*.3,200+i,2)-.5)*.35})}));
   return K;
 }
 
 export function makeLandmarks(){
-  const R=rng(1234),L=[];
-  const add=(a,k,x,p=1,extra={})=>L.push({a,k,x,p,...extra});
-  const side=()=>R()<.5?.04+R()*.3:.66+R()*.3;
-  // low sky: birds and bills
-  for(let a=70;a<520;a+=20+R()*14) add(a,R()<.7?"flock":"bill",side(),.9+R()*.15);
-  // clouds: plane, money bag balloon, alfred on his carpet
-  add(700,"bag",.18,.95);add(1000,"plane",.3,.95);add(1250,"carpet",.78,.95);add(1650,"bag",.8,.95);
-  for(let a=560;a<2000;a+=26+R()*16){const r=R();add(a,r<.25?"plane":r<.5?"bag":r<.62?"carpet":r<.8?"flock":"bill",side(),.85+R()*.2)}
-  // sunset: the blimp, geese, the sun going down
-  add(3300,"sunset",.82,.45);add(2600,"blimp",.25,.9);add(3900,"blimp",.75,.9);
-  for(let a=2050;a<4500;a+=28+R()*16){const r=R();add(a,r<.2?"blimp":r<.7?"geese":"bill",side(),.8+R()*.2)}
-  // twilight: the moon up close with a flag, satellites, weather balloons
-  add(6300,"moon",.72,.55);
-  for(let a=4550;a<8000;a+=24+R()*14){const r=R();add(a,r<.45?"sat":r<.75?"wballoon":r<.9?"bar":"comet",side(),.85+R()*.2)}
-  // space: planets, space roaches, supersucc3000, gold asteroids, jupiter and the incident wreck
-  add(9200,"ringed",.22,.6,{v:3});add(10200,"roach",.7,.95,{big:1});add(11400,"succ",.3,.95,{big:1});add(14500,"jupiter",.25,.6);add(14560,"wreck",.64,.85);add(17500,"ringed",.78,.6,{v:1});
-  for(let a=8100;a<20000;a+=22+R()*14){const r=R();add(a,r<.16?"planet":r<.34?"roach":r<.48?"succ":r<.85?"asteroid":r<.92?"ringed":"comet",side(),r<.16||(r>.85&&r<.92)?.6+R()*.2:.85+R()*.2,{v:(R()*5)|0,big:R()<.5?1:0})}
-  // deep space: nebula, galaxy, black hole, the trillion planet, and it keeps going
-  for(let a=20000;a<31000;a+=120+R()*80) add(a,"nebula",R(),.5,{v:(R()*3)|0,s:30+R()*40});
-  add(33000,"galaxy",.5,.55);add(40500,"blackhole",.45,.6);add(48000,"trillion",.5,.55);
-  for(let a=20050;a<160000;a+=24+R()*16){const r=R();if(Math.abs(a-48000)<500||Math.abs(a-40500)<350||Math.abs(a-33000)<350)continue;add(a,r<.16?"roach":r<.3?"succ":r<.62?"asteroid":r<.72?"planet":r<.8?"ringed":"comet",side(),.7+R()*.3,{v:(R()*5)|0,big:R()<.5?1:0})}
+  const R=rng(1234),L=[];const add=(a,k,x,p=1,e={})=>L.push({a,k,x,p,v:(R()*8)|0,...e});
+  const side=()=>R()<.5?.05+R()*.28:.67+R()*.28,any=()=>.06+R()*.88;
+  // 1 rooftops
+  add(420,"heli",.6,.95);
+  for(let a=60;a<600;a+=20+R()*12){const r=R();add(a,r<.35?"flock":r<.52?"kite":r<.66?"party":r<.8?"bill":r<.9?"heli":"cloud",side(),.9+R()*.12,{t:0})}
+  // 2 low clouds
+  add(900,"bag",.2,.95);add(1150,"plane",.5,.95);add(1350,"carpet",.78,.95);add(1650,"bag",.82,.95);
+  for(let a=620;a<1800;a+=22+R()*14){const r=R();add(a,r<.42?"cloud":r<.56?"plane":r<.7?"bag":r<.78?"carpet":r<.9?"flock":"bill",r<.42?any():side(),.85+R()*.2,{t:0})}
+  for(let a=1000;a<1420;a+=10+R()*6)add(a,"bigcloud",R()*1.1-.05,.97+R()*.06);
+  // 3 high clouds (the 45 cloud mansions live here, drawn by the world)
+  add(2600,"storm",.7,.92);
+  for(let a=1820;a<3400;a+=24+R()*14){const r=R();add(a,r<.35?"cirrus":r<.6?"jet":r<.72?"storm":r<.88?"cloud":"bill",side(),.85+R()*.2,{t:0})}
+  // 4 sunset
+  add(4300,"sunset",.74,.4);add(3700,"blimp",.24,.9);add(4800,"blimp",.7,.9);
+  for(let a=3420;a<5200;a+=24+R()*14){const r=R();add(a,r<.35?"geese":r<.6?"cloud":r<.72?"blimp":r<.85?"jet":"bill",side(),.82+R()*.2,{t:r<.6&&r>=.35?(R()<.5?1:2):1})}
+  // 5 twilight
+  for(let a=5300;a<7400;a+=170+R()*60)add(a,"aurora",R()*.6+.2,.7,{t:(R()*2)|0});
+  for(let a=5220;a<7500;a+=24+R()*14){const r=R();add(a,r<.4?"wballoon":r<.6?"sat":r<.75?"comet":r<.88?"bar":"cloud",side(),.85+R()*.2,{t:2})}
+  // 6 edge of space (the earth curve is drawn by the world under this band)
+  add(8800,"station",.3,.9);add(10000,"station",.72,.9);
+  for(let a=7520;a<10500;a+=24+R()*14){const r=R();add(a,r<.45?"sat":r<.62?"comet":r<.8?"bar":r<.9?"succ":"roach",side(),.85+R()*.2)}
+  // 7 the moon
+  add(12400,"moon",.66,.5);
+  for(let a=10520;a<14500;a+=24+R()*14){const r=R();add(a,r<.3?"sat":r<.5?"asteroid":r<.65?"comet":r<.8?"roach":r<.92?"succ":"bar",side(),.85+R()*.2)}
+  // 8 solar system
+  add(15600,"mars",.25,.55);add(19500,"jupiter",.28,.55);add(19560,"wreck",.68,.85);add(23500,"saturn",.62,.55);
+  for(let a=17200;a<18200;a+=7+R()*5)add(a,"asteroid",R(),.75+R()*.3);
+  for(let a=14520;a<26000;a+=22+R()*14){const r=R();add(a,r<.16?"planet":r<.36?"roach":r<.52?"succ":r<.8?"asteroid":r<.9?"comet":"bar",side(),r<.16?.55+R()*.15:.85+R()*.2)}
+  // 9 deep space
+  for(let a=26300;a<41500;a+=210+R()*110)add(a,"nebula",any(),.5,{v:(R()*3)|0});
+  add(34000,"galaxy",.5,.5);
+  for(let a=26020;a<42000;a+=22+R()*14){const r=R();add(a,r<.25?"comet":r<.45?"roach":r<.6?"succ":r<.85?"asteroid":"planet",side(),r>.85?.55:.85+R()*.2)}
+  // 10 the edge
+  add(45500,"hole",.5,.55);add(53000,"trillion",.5,.5);
+  for(let a=56000;a<220000;a+=240+R()*120)add(a,"goldneb",any(),.5);
+  for(let a=42020;a<220000;a+=20+R()*14){if(Math.abs(a-45500)<500||Math.abs(a-53000)<700)continue;const r=R();add(a,r<.3?"coinf":r<.5?"barf":r<.62?"comet":r<.75?"roach":r<.87?"succ":"asteroid",side(),.85+R()*.2)}
   return L.sort((a,b)=>a.a-b.a);
 }
 
-// draws onto the low-res sky canvas (pixel art). w=World
-export function drawLandmarks(w,now){
-  const {g,lw,lh,PX}=w,K=w.K;if(!K)return;
-  const draw=(img,x,y,flip)=>{x=Math.round(x-img.width/2);y=Math.round(y-img.height/2);if(flip){g.save();g.translate(x+img.width,y);g.scale(-1,1);g.drawImage(img,0,0);g.restore()}else g.drawImage(img,x,y)};
-  // ground tree with a kite stuck in it
-  {const gy=w.ys(0)/PX;if(gy<lh+60&&gy>-60)draw(K.tree,lw*.9,gy-23)}
-  for(const m of w.L){
-    const y=w.ys(m.a,m.p)/PX;if(y<-90||y>lh+90)continue;const x=m.x*lw,t=now/1000;
+// draw on the low-res sky canvas. w=World
+export function drawSky(w,now){
+  const {g,lw,lh,PX}=w,K=w.K;g.imageSmoothingEnabled=false;
+  const at=(img,x,y)=>g.drawImage(img,Math.round(x-img.width/2),Math.round(y-img.height/2));
+  const t=now/1000,cam=w.cam,sx=w.camX||0;
+  // edge of space: earth curve sinking below as you climb
+  if(cam>7000&&cam<12500){if(!w.earth||w.earth.width!==lw)w.earth=earthCap(lw);const k=(cam-7000)/5500;const y=lh-w.earth.height*(1-k)*1.05+k*60;if(y<lh)g.drawImage(w.earth,0,Math.round(y))}
+  // binary search the first visible landmark
+  const span=(lh*PX/w.SC)/.4+200,lo=cam-span,hi=cam+span;let i=0,j=w.L.length;while(i<j){const m=(i+j)>>1;if(w.L[m].a<lo)i=m+1;else j=m}
+  for(;i<w.L.length;i++){const m=w.L[i];if(m.a>hi)break;const y=w.ys(m.a,m.p)/PX;if(y<-140||y>lh+140)continue;const x=m.x*lw-sx*m.p*.25,ph=m.a*.013;
     switch(m.k){
-      case "flock":for(let i=0;i<4;i++)draw(K.bird[((now/160|0)+i)%2],x+i*8+Math.sin(t+i)*2,y+(i%2)*4+Math.sin(t*1.3+i)*2);break;
-      case "bill":g.save();g.translate(x,y);g.rotate(Math.sin(t*2+m.a)*.4);g.drawImage(w.S.al,-9,-5);g.restore();break;
-      case "bar":draw(w.S.pg,x+Math.sin(t+m.a)*3,y);break;
-      case "plane":{const dx=((t*18+m.a)%(lw+80))-40;draw(K.plane,m.x<.5?dx:lw-dx,y,m.x>=.5);break}
-      case "bag":draw(K.bagBalloon,x+Math.sin(t*.6+m.a)*4,y+Math.sin(t*.9+m.a)*2);break;
-      case "carpet":{const yy=y+Math.sin(t*2+m.a)*2;draw(K.carpet,x,yy+8);draw(K.alfred[(now/300|0)%2],x,yy-4);break}
-      case "blimp":{const dx=x+Math.sin(t*.3+m.a)*20;draw(K.blimp,dx,y);w.word("LICKY",Math.round(dx-12),Math.round(y-6),"#b4233c");break}
-      case "geese":for(let i=0;i<7;i++){const s=i-3;draw(K.goose[((now/200|0)+i)%2],x+s*9,y+Math.abs(s)*4)}break;
-      case "moon":{draw(K.moon,x,y);draw(K.flag,x-8,y-58);break}
-      case "sat":draw(K.sat,x+Math.sin(t*.4+m.a)*6,y);break;
-      case "wballoon":draw(K.wballoon,x,y+Math.sin(t+m.a)*3);break;
-      case "planet":draw(K.planets[m.v%K.planets.length],x,y);break;
-      case "ringed":{const p=K.planets[m.v%K.planets.length];draw(K.ring,x,y);draw(p,x,y);g.save();g.beginPath();g.rect(0,y,lw,20);g.clip();draw(K.ring,x,y);g.restore();break}
-      case "roach":{g.save();g.translate(Math.round(x),Math.round(y));if(m.big)g.scale(2,2);g.rotate(Math.sin(t*.8+m.a)*.6+t*.3);g.drawImage(K.roach,-7,-5);g.drawImage(K.helmet,-11,-9);g.restore();break}
-      case "succ":{const f=K.succ[(now/250|0)%4],yy=y+Math.sin(t*1.5+m.a)*3;if(m.big){g.save();g.translate(Math.round(x),Math.round(yy));g.scale(2,2);if((now/120|0)%2){g.fillStyle="#ffb020";g.fillRect(-2,10,4,3)}g.drawImage(f,-7,-10);g.restore();break}if((now/120|0)%2){g.fillStyle="#ffb020";g.fillRect(Math.round(x-2),Math.round(yy+10),4,3)}draw(f,x,yy);if((now/500|0)%2){g.fillStyle="#3df0ff";g.fillRect(Math.round(x+7),Math.round(yy-6),2,4)}break}
-      case "asteroid":{g.save();g.translate(Math.round(x),Math.round(y));g.rotate(t*.5+m.a);g.drawImage(K.asteroid[m.v%3],-5,-4);g.restore();break}
-      case "comet":{const yy=y;g.fillStyle="rgba(255,240,200,.35)";g.fillRect(Math.round(x-18),Math.round(yy),18,1);g.fillStyle="#fff7c4";g.fillRect(Math.round(x),Math.round(yy-1),3,3);break}
-      case "sunset":draw(K.sun,x,y);break;
-      case "jupiter":draw(K.jupiter,x,y);break;
-      case "wreck":{draw(K.wreck,x+Math.sin(t*.3)*3,y);g.fillStyle="#ffe14a";if((now/400|0)%2)g.fillRect(Math.round(x-26),Math.round(y-14),2,2);break}
-      case "nebula":{const s=m.s;g.fillStyle=K.nebula[m.v][0];for(let i=0;i<4;i++){g.beginPath();g.ellipse(x+i*s*.4-s*.6,y+Math.sin(i*2.1)*s*.3,s,s*.55,0,0,Math.PI*2);g.fill()}break}
-      case "galaxy":{g.save();g.translate(x,y);g.rotate(t*.02);g.drawImage(K.galaxy,-55,-35);g.restore();break}
-      case "blackhole":draw(K.blackhole,x,y);break;
-      case "trillion":{draw(K.trillion,x,y);g.fillStyle="#a8700f";g.font="bold 28px monospace";g.textAlign="center";g.textBaseline="middle";g.fillText("$1T",Math.round(x),Math.round(y+2));g.textBaseline="alphabetic";if((now/300|0)%3===0){g.fillStyle="#fff7dc";g.fillRect(Math.round(x-30+(now/37%60)),Math.round(y-40+(now/53%80)),2,2)}break}
+      case "flock":for(let q=0;q<4;q++)at(K.bird[((now/150|0)+q)%2],x+q*10+Math.round(Math.sin(t+q+ph)*2),y+(q%2)*5);break;
+      case "bill":at(((now/400+m.v)|0)%2?K.bill:K.billF,x,y+Math.round(Math.sin(t*2+ph)*2));break;
+      case "bar":at(K.bar,x,y+Math.round(Math.sin(t+ph)*2));break;
+      case "coinf":at(K.coin,x,y+Math.round(Math.sin(t*1.5+ph)*2));break;
+      case "barf":at(K.bar,x,y+Math.round(Math.sin(t*1.2+ph)*2));break;
+      case "cloud":at(K.cloud[m.t||0][m.v%5],x,y);break;
+      case "bigcloud":at(K.bigCloud[m.v%3],x,y);break;
+      case "cirrus":at(K.cirrus[m.v%2],x,y);break;
+      case "plane":{const dx=((t*22+m.a)%(lw+120))-60;const img=m.v%2?flipX_(w,K.plane):K.plane;at(img,m.v%2?lw-dx:dx,y);break}
+      case "kite":at(K.kite[(now/300+m.v|0)%2],x+Math.round(Math.sin(t*.7+ph)*3),y);break;
+      case "party":at(K.party,x+Math.round(Math.sin(t*.6+ph)*2),y+Math.round(Math.sin(t+ph)*2));break;
+      case "heli":{const dx=x+Math.sin(t*.4+ph)*30;at(K.heli[(now/60|0)%2],dx,y+Math.round(Math.sin(t*1.3)*2));break}
+      case "bag":at(K.bag,x+Math.round(Math.sin(t*.5+ph)*3),y+Math.round(Math.sin(t*.8+ph)*2));break;
+      case "carpet":{const yy=y+Math.round(Math.sin(t*2+ph)*2);at(K.carpet[(now/140|0)%4],x,yy+10);at(K.alfred[(now/300|0)%2],x,yy-2);break}
+      case "jet":{const dx=((t*60+m.a*3)%(lw+200))-100;g.fillStyle="rgba(255,255,255,.55)";g.fillRect(Math.round(dx-90),Math.round(y),90,1);g.fillStyle="rgba(255,255,255,.3)";g.fillRect(Math.round(dx-60),Math.round(y+1),60,1);at(K.jet,dx+5,y);break}
+      case "storm":{at(K.storm,x,y);if((now+m.a*97)%2600<140){at(K.bolt,x-8+(m.v%3)*9,y+20)}g.fillStyle="rgba(160,180,230,.55)";for(let q=0;q<10;q++){const rx=x-34+q*7,ry=y+12+((now/40+q*13)%20);g.fillRect(Math.round(rx),Math.round(ry),1,3)}break}
+      case "sunset":{at(K.sunGlow,x,y);at(K.sun,x,y);break}
+      case "blimp":at(K.blimp,x+Math.round(Math.sin(t*.25+ph)*14),y);break;
+      case "geese":for(let q=0;q<7;q++){const s=q-3;at(K.goose[((now/220|0)+q)%2],x+s*12,y+Math.abs(s)*5)}break;
+      case "aurora":{const img=K.aurora[m.t||0],h=img.height;g.globalAlpha=.85+.15*Math.sin(t*.9+ph);for(let c=0;c<img.width;c+=2){const dy=Math.round(Math.sin(c*.015+t*.6)*5);g.drawImage(img,c,0,2,h,Math.round(x-img.width/2+c),Math.round(y-h/2+dy),2,h)}g.globalAlpha=1;break}
+      case "wballoon":at(K.wballoon,x,y+Math.round(Math.sin(t+ph)*3));break;
+      case "sat":at(K.sat[(now/700+m.v|0)%2],x+Math.round(Math.sin(t*.3+ph)*6),y);break;
+      case "station":{at(K.station,x,y);if((now/500|0)%2){g.fillStyle="#ff5a6e";g.fillRect(Math.round(x),Math.round(y-20),1,1)}break}
+      case "comet":{const dx=((t*40+m.a*5)%(lw+160))-80;at(K.comet[(now/200|0)%2],dx,y);break}
+      case "moon":{at(K.moon,x,y);at(K.flag,x-14,y-84);at(K.base,x+34,y-62);break}
+      case "mars":at(K.mars,x,y);break;
+      case "jupiter":at(K.jupiter,x,y);break;
+      case "saturn":at(K.saturn,x,y);break;
+      case "wreck":{at(K.wreck,x+Math.round(Math.sin(t*.3)*3),y);if((now/300|0)%3===0){g.fillStyle="#ffe14a";g.fillRect(Math.round(x-2),Math.round(y-9),1,1);g.fillStyle="#ff8a2a";g.fillRect(Math.round(x+1),Math.round(y-7),1,1)}break}
+      case "planet":at(K.planets[m.v%4],x,y);break;
+      case "asteroid":at(K.asteroid[m.v%3][((now/260)+m.v|0)%4],x,y);break;
+      case "roach":at(K.roach[(now/180|0)%2],x,y+Math.round(Math.sin(t*1.4+ph)*3));break;
+      case "succ":{const yy=y+Math.round(Math.sin(t*1.5+ph)*3);at(K.succ[(now/250|0)%4],x,yy);g.fillStyle=(now/90|0)%2?"#ffb020":"#ffe14a";g.fillRect(Math.round(x-3),Math.round(yy+10),2,2+(now/90|0)%2);g.fillRect(Math.round(x+1),Math.round(yy+10),2,2+((now/90|0)+1)%2);break}
+      case "nebula":{const n=K.nebula[m.v%3];at(n.base,x,y);g.globalAlpha=.25+.25*Math.sin(t*.8+ph);at(n.glow,x,y);g.globalAlpha=1;break}
+      case "galaxy":at(K.galaxy,x,y);break;
+      case "goldneb":{const n=K.goldNeb;at(n.base,x,y);g.globalAlpha=.25+.25*Math.sin(t*.8+ph);at(n.glow,x,y);g.globalAlpha=1;break}
+      case "hole":at(K.hole[(now/220|0)%4],x,y);break;
+      case "trillion":{at(K.ringB,x,y+10);at(K.trillion,x,y);at(K.ringF,x,y+10);if((now/260|0)%4===0){g.fillStyle="#fffbe8";g.fillRect(Math.round(x-40+(now/31%80)),Math.round(y-50+(now/47%90)),1,1)}break}
     }
   }
 }
+function flipX_(w,img){w._flip=w._flip||new Map();if(!w._flip.has(img))w._flip.set(img,flipX(img));return w._flip.get(img)}
