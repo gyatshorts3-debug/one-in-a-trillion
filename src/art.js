@@ -142,7 +142,7 @@ export class World{
     g.drawImage(blink?S.robinBlink:S.robin[rb],gx-70,gy-24-(rb?1:0));
     const sf=this.succGlitch&&now<this.succGlitch?S.succRed:S.succ[(now/300|0)%4];
     g.drawImage(sf,gx-36,gy-20+((now/700|0)%2));
-    this.tags=[{t:"Wren",x:(gx-62)*PX,y:(gy-26)*PX},{t:"SUPERSUCC3000",x:(gx-29)*PX,y:(gy-24)*PX}];
+    this.tags=[{t:"Robin",x:(gx-62)*PX,y:(gy-26)*PX},{t:"SUPERSUCC3000",x:(gx-29)*PX,y:(gy-24)*PX}];
     this.hits.push({id:"wren",x:(gx-70)*PX,y:(gy-24)*PX,w:16*PX,h:24*PX},{id:"succ",x:(gx-36)*PX,y:(gy-20)*PX,w:14*PX,h:20*PX});
   }
   partsTick(now,state){
