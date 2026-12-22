@@ -29,19 +29,30 @@ export function makeSprites(){
     hat:spr(16,10,P=>{P(0,7,"#f4f4f4",16,3);P(2,4,"#d32f2f",11,3);P(5,2,"#d32f2f",7,2);P(8,0,"#d32f2f",4,2);P(12,1,"#d32f2f",2,2);P(13,2,"#f4f4f4",3,3);P(3,4,"#e85050",4,1)}),
     tag:spr(46,16,P=>{P(1,2,"#fff6c8",44,13);P(0,3,"#fff6c8",1,11);P(45,3,"#fff6c8",1,11);P(1,2,"#c99a2a",44,1);P(1,14,"#c99a2a",44,1);P(4,0,"#5b3418",1,3);P(41,0,"#5b3418",1,3)}),
   };
-  const hoodieGirl=(f,blink)=>spr(14,20,P=>{
-    const H="#6b3f2a",HL="#8f5c3d",SK="#f0c39c",HO="#3f7a4f",HD="#2e5c3a",PA="#33304a";
-    // wolf cut: choppy layers, curtain fringe, flicks past the jaw
-    P(3,0,H,8,1);P(2,1,H,10,1);P(1,2,H,12,2);P(4,1,HL,4,1);P(2,2,HL,2,1);
-    P(1,4,H,2,4);P(11,4,H,2,4);P(0,6,H,1,3);P(13,6,H,1,3);P(1,8,H,1,2);P(12,8,H,1,2);
-    P(3,4,SK,8,5);P(3,4,H,3,1);P(8,4,H,3,1);P(6,4,H,2,1);P(3,5,H,1,1);P(10,5,H,1,1);
-    if(blink){P(4,6,"#5a3a2a",2,1);P(8,6,"#5a3a2a",2,1)}else{P(4,6,"#2a5fb0",2,1);P(8,6,"#2a5fb0",2,1);P(4,6,"#9fd0ff");P(8,6,"#9fd0ff")}
-    P(6,8,"#c0705a",2,1);P(3,7,"#f29a9a",2,1);P(9,7,"#f29a9a",2,1);P(5,7,"#c98a6a");P(8,7,"#c98a6a");P(4,5,"#e0a888");P(9,5,"#e0a888");
-    // hoodie with hood bunched behind the neck
-    P(2,9,HD,10,1);P(1,10,HO,12,6);P(2,10,HD,1,1);P(11,10,HD,1,1);P(5,10,"#ffffff",1,3);P(8,10,"#ffffff",1,3);P(5,13,"#dcdcdc");P(8,13,"#dcdcdc");
-    P(0,11,HO,1,5);P(13,11,HO,1,5);P(4,13,HD,6,2);P(0,16,SK);P(13,16,SK);P(1,15,HD,12,1);
-    P(3,16,PA,8,3);P(6,16,"#24223a",2,3);
-    if(f){P(3,19,"#1a1a1a",3,1);P(8,19,"#1a1a1a",3,1)}else{P(2,19,"#1a1a1a",3,1);P(9,19,"#1a1a1a",3,1)}
+  const hoodieGirl=(f,blink)=>spr(16,24,P=>{
+    const H="#141418",HL="#34344a",SK="#f8d8c4",SD="#e8b8a0",HO="#1d1d24",HS="#0c0c10",HH="#30303c",PA="#3a3a48";
+    // big messy wolf cut: tufts on top, choppy fringe, shaggy sides flicking out past the jaw
+    P(4,0,H);P(6,0,H,2,1);P(9,0,H);P(11,0,H);
+    P(3,1,H,10,1);P(2,2,H,12,1);P(1,3,H,14,2);P(5,2,HL,2,1);P(9,3,HL,3,1);P(3,4,HL,2,1);
+    P(1,5,H,14,1);P(4,5,HL);P(10,5,HL);
+    P(1,6,H,3,6);P(12,6,H,3,6);P(0,7,H,1,2);P(15,7,H,1,2);P(0,10,H,1,1);P(15,10,H,1,1);
+    P(2,12,H,2,1);P(12,12,H,2,1);P(1,12,H);P(14,12,H);P(2,9,HL,1,2);P(13,9,HL,1,2);
+    // face
+    P(4,6,SK,8,6);P(4,6,H);P(6,6,H,2,1);P(9,6,H);P(11,6,H);P(5,7,H);
+    if(blink){P(5,8,"#2a2a33",2,1);P(9,8,"#2a2a33",2,1)}
+    else{P(5,7,"#111",2,1);P(9,7,"#111",2,1);P(5,8,"#2f8fe0",2,2);P(9,8,"#2f8fe0",2,2);P(5,8,"#c4ecff");P(9,8,"#c4ecff");P(6,9,"#1c5fa8");P(10,9,"#1c5fa8")}
+    P(4,10,"#f39aa6",2,1);P(10,10,"#f39aa6",2,1);P(6,10,"#a8684a");P(9,10,"#a8684a");P(4,11,"#a8684a");P(11,11,"#a8684a");P(7,10,SD,2,1);
+    P(7,11,"#d0707a",2,1);
+    // black hoodie, hood bunched at the neck, white drawstrings
+    P(7,12,SK,2,1);
+    P(4,12,HH,3,1);P(9,12,HH,3,1);P(2,13,HO,12,7);P(3,13,HH,10,1);P(6,13,HS,4,1);
+    P(6,14,"#ffffff",1,4);P(9,14,"#ffffff",1,4);P(6,18,"#d8d8d8");P(9,18,"#d8d8d8");
+    P(4,17,HS,8,1);
+    P(1,14,HO,1,6);P(14,14,HO,1,6);P(1,14,HH,1,1);P(14,14,HH,1,1);P(1,20,SK);P(14,20,SK);
+    P(2,20,HS,12,1);
+    // pants + shoes
+    P(4,21,PA,8,2);P(7,21,"#2a2a36",2,2);
+    if(f){P(4,23,"#101014",3,1);P(9,23,"#101014",3,1)}else{P(3,23,"#101014",3,1);P(10,23,"#101014",3,1)}
   });
   S.robin=[0,1].map(f=>hoodieGirl(f,false));
   S.robinBlink=hoodieGirl(0,true);
@@ -128,11 +139,11 @@ export class World{
     if(this.roachX===null) this.hits.push({id:"cup",x:(dx)*PX,y:(gy-20)*PX,w:16*PX,h:16*PX});
     // wren + supersucc3000 standing outside, idle
     const rb=(now/450|0)%2, blink=(now%3200)<160;
-    g.drawImage(blink?S.robinBlink:S.robin[rb],gx-68,gy-20-(rb?1:0));
+    g.drawImage(blink?S.robinBlink:S.robin[rb],gx-70,gy-24-(rb?1:0));
     const sf=this.succGlitch&&now<this.succGlitch?S.succRed:S.succ[(now/300|0)%4];
     g.drawImage(sf,gx-36,gy-20+((now/700|0)%2));
-    this.tags=[{t:"Wren",x:(gx-60)*PX,y:(gy-22)*PX},{t:"SUPERSUCC3000",x:(gx-29)*PX,y:(gy-24)*PX}];
-    this.hits.push({id:"wren",x:(gx-68)*PX,y:(gy-20)*PX,w:14*PX,h:20*PX},{id:"succ",x:(gx-36)*PX,y:(gy-20)*PX,w:14*PX,h:20*PX});
+    this.tags=[{t:"Wren",x:(gx-62)*PX,y:(gy-26)*PX},{t:"SUPERSUCC3000",x:(gx-29)*PX,y:(gy-24)*PX}];
+    this.hits.push({id:"wren",x:(gx-70)*PX,y:(gy-24)*PX,w:16*PX,h:24*PX},{id:"succ",x:(gx-36)*PX,y:(gy-20)*PX,w:14*PX,h:20*PX});
   }
   partsTick(now,state){
     const lw=this.lw,lh=this.lh;let rate=this.rate;
