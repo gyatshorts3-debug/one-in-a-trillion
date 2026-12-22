@@ -35,10 +35,10 @@ export function makeSprites(){
     P(3,0,H,8,1);P(2,1,H,10,1);P(1,2,H,12,2);P(4,1,HL,4,1);P(2,2,HL,2,1);
     P(1,4,H,2,4);P(11,4,H,2,4);P(0,6,H,1,3);P(13,6,H,1,3);P(1,8,H,1,2);P(12,8,H,1,2);
     P(3,4,SK,8,5);P(3,4,H,3,1);P(8,4,H,3,1);P(6,4,H,2,1);P(3,5,H,1,1);P(10,5,H,1,1);
-    if(blink){P(4,6,"#5a3a2a",2,1);P(8,6,"#5a3a2a",2,1)}else{P(4,6,"#2a1a12",2,1);P(8,6,"#2a1a12",2,1);P(5,6,"#7a4a30");P(9,6,"#7a4a30")}
-    P(6,8,"#c0705a",2,1);P(3,7,"#f3a0a0");P(10,7,"#f3a0a0");
+    if(blink){P(4,6,"#5a3a2a",2,1);P(8,6,"#5a3a2a",2,1)}else{P(4,6,"#2a5fb0",2,1);P(8,6,"#2a5fb0",2,1);P(4,6,"#9fd0ff");P(8,6,"#9fd0ff")}
+    P(6,8,"#c0705a",2,1);P(3,7,"#f29a9a",2,1);P(9,7,"#f29a9a",2,1);P(5,7,"#c98a6a");P(8,7,"#c98a6a");P(4,5,"#e0a888");P(9,5,"#e0a888");
     // hoodie with hood bunched behind the neck
-    P(2,9,HD,10,1);P(1,10,HO,12,6);P(2,10,HD,1,1);P(11,10,HD,1,1);P(6,10,"#e9e4d8",1,3);P(7,10,"#e9e4d8",1,2);
+    P(2,9,HD,10,1);P(1,10,HO,12,6);P(2,10,HD,1,1);P(11,10,HD,1,1);P(5,10,"#ffffff",1,3);P(8,10,"#ffffff",1,3);P(5,13,"#dcdcdc");P(8,13,"#dcdcdc");
     P(0,11,HO,1,5);P(13,11,HO,1,5);P(4,13,HD,6,2);P(0,16,SK);P(13,16,SK);P(1,15,HD,12,1);
     P(3,16,PA,8,3);P(6,16,"#24223a",2,3);
     if(f){P(3,19,"#1a1a1a",3,1);P(8,19,"#1a1a1a",3,1)}else{P(2,19,"#1a1a1a",3,1);P(9,19,"#1a1a1a",3,1)}
@@ -76,7 +76,7 @@ const FONT={L:["1..","1..","1..","1..","111"],I:["111",".1.",".1.",".1.","111"],
 export class World{
   constructor(sky,fx,S){
     this.sky=sky;this.g=sky.getContext("2d");this.fx=fx;this.o=fx.getContext("2d");this.S=S;
-    this.PX=3;this.SC=1.9;this.AN=0.62;this.cam=0;this.parts=[];this.burstParts=[];this.snow=[];this.rate=.22;
+    this.PX=3;this.gxf=.27;this.SC=1.9;this.AN=0.62;this.cam=0;this.parts=[];this.burstParts=[];this.snow=[];this.rate=.22;
     this.hits=[];this.cupLift=0;this.roachX=null;this.sprinklerGone=false;this.alfred=null;this.rmotion=false;this.december=new Date().getMonth()===11;
     this.tierLines=null;this.riseSprite=null;
     const rnd=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(42);
@@ -87,6 +87,7 @@ export class World{
     this.size();
   }
   size(){const W=innerWidth,H=innerHeight;this.W=W;this.H=H;this.lw=Math.ceil(W/this.PX);this.lh=Math.ceil(H/this.PX);this.sky.width=this.lw;this.sky.height=this.lh;const d=devicePixelRatio||1;this.fx.width=W*d;this.fx.height=H*d;this.o.setTransform(d,0,0,d,0,0)}
+  setZoom(px,gxf){ if(px===this.PX&&gxf===this.gxf) return; this.PX=px;this.gxf=gxf;this.parts=[];this.snow=[];this.size(); }
   ys(a,p=1){return this.H*this.AN-(a-this.cam)*this.SC*p}
   R(x,y,w,h,c){const g=this.g;g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
   word(w,x,y,c){[...w].forEach((ch,k)=>FONT[ch].forEach((r,j)=>[...r].forEach((b,i)=>{if(b==="1")this.R(x+k*4+i,y+j,1,1,c)})))}
@@ -103,7 +104,7 @@ export class World{
     {const ty=this.ys(1450,.9)/PX;if(ty>-20&&ty<lh+20){const tx=((now/60)%(lw+120))-60;g.drawImage(S.tag,Math.round(tx),Math.round(ty));this.tagPos={x:(tx+23)*PX,y:(ty+8)*PX}}else this.tagPos=null}
     for(const m of this.homes){const y=this.ys(m.a,.92)/PX;if(y<-30||y>lh+10)continue;this.home(m.x*lw,y,m.v)}
     const gy=this.ys(0)/PX;this.groundY=gy;
-    if(gy<lh+40){R(0,gy,lw,lh-gy+2,"#1e1a24");R(0,gy,lw,3,"#3b3542");for(let x=0;x<lw;x+=14)R(x,gy+7,7,1,"#8a7a3a");for(let y=gy+14;y<lh;y+=6)R(0,y,lw,1,"#17141c");R(0,gy-2,lw,2,this.december?"#e8f2ff":"#4f8a3a");this.garage(lw*.27,gy,now)}
+    if(gy<lh+40){R(0,gy,lw,lh-gy+2,"#1e1a24");R(0,gy,lw,3,"#3b3542");for(let x=0;x<lw;x+=14)R(x,gy+7,7,1,"#8a7a3a");for(let y=gy+14;y<lh;y+=6)R(0,y,lw,1,"#17141c");R(0,gy-2,lw,2,this.december?"#e8f2ff":"#4f8a3a");this.garage(lw*this.gxf,gy,now)}
   }
   garage(gx,gy,now){
     const R=this.R.bind(this),S=this.S,g=this.g,PX=this.PX;gx=Math.round(gx);gy=Math.round(gy);
@@ -118,8 +119,8 @@ export class World{
     const on=(now/600|0)%2;R(gx+23,gy-29,18,7,on?"#e8344e":"#7a1a28");this.word("LIVE",gx+24,gy-28,on?"#ffffff":"#d8a0a8");
     // desk + cup + roach
     const dx=gx+72;g.drawImage(S.desk,dx,gy-8);
-    const lift=this.cupLift;if(this.roachX===null){g.drawImage(S.cup,dx+5,gy-15-lift)}else{g.drawImage(S.cup,dx+5,gy-15-lift);const rx=this.roachX;g.drawImage(S.roach,Math.round(rx),gy-17+((now/80|0)%2))}
-    if(this.roachX===null) this.hits.push({id:"cup",x:(dx+2)*PX,y:(gy-18)*PX,w:12*PX,h:12*PX});
+    const lift=this.cupLift;if(this.roachX===null){const ph=now%2600,sh=ph<520?Math.round(Math.sin(ph/26)*1.4):0,hop=ph<520&&(ph/130|0)%2?1:0;g.drawImage(S.cup,dx+5+sh,gy-15-lift-hop)}else{g.drawImage(S.cup,dx+5,gy-15-lift);const rx=this.roachX;g.drawImage(S.roach,Math.round(rx),gy-17+((now/80|0)%2))}
+    if(this.roachX===null) this.hits.push({id:"cup",x:(dx)*PX,y:(gy-20)*PX,w:16*PX,h:16*PX});
     // robin + supersucc3000 standing outside, idle
     const rb=(now/450|0)%2, blink=(now%3200)<160;
     g.drawImage(blink?S.robinBlink:S.robin[rb],gx-68,gy-20-(rb?1:0));

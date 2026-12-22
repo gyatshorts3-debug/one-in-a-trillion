@@ -57,12 +57,12 @@ async function boot(){
 }
 
 /* ---------- click to enter (browsers only allow sound after a click) ---------- */
-function enter(){ setState("enter");world.cam=.04*innerHeight/world.SC;camTo=world.cam;camD=0; }
+function enter(){ setState("enter");world.setZoom(5,.2);world.cam=.04*innerHeight/world.SC;camTo=world.cam;camD=0; }
 $("enterBtn").addEventListener("click",()=>{startAudio();A.SFX.blip();title()});
 
 /* ---------- title ---------- */
 function title(){
-  setState("title");moveCam(.04*innerHeight/world.SC,1200);world.rate=.22;world.tierLines=null;world.riseSprite=null;
+  setState("title");world.setZoom(5,.2);moveCam(.04*innerHeight/world.SC,1200);world.rate=.22;world.tierLines=null;world.riseSprite=null;
   $("climbNo").textContent="CLIMB #"+(store.get("climbs",0)+1);
   if(audioOn&&(!A.currentSong()||A.isGame())) A.playSong("title");
 }
@@ -70,6 +70,7 @@ $("start").addEventListener("click",()=>{startAudio();A.SFX.submit();newRun()});
 $("bait").addEventListener("click",()=>{startAudio();A.SFX.bait();window.open(MFR_URL,"_blank","noopener");const b=$("bait");b.innerHTML="YOU FELL<br><b>FOR IT</b>";setTimeout(()=>b.innerHTML="CLICK ME FOR<br><b>10 SUBS</b>",2500)});
 
 function newRun(){
+  world.setZoom(3,.27);flash();
   run=new Run(bank);alfredDone=false;shownScore=0;$("sc").textContent="0";$("nw").textContent=money(0);
   store.set("climbs",store.get("climbs",0)+1);
   body.classList.remove("vault");
@@ -242,7 +243,7 @@ $("rpSkip").addEventListener("click",()=>{rpTok++;setState("results");moveCam(ru
 /* ---------- easter egg clicks on the world ---------- */
 $("fx").addEventListener("click",e=>{
   for(const h of world.hits){if(e.clientX>=h.x&&e.clientX<=h.x+h.w&&e.clientY>=h.y&&e.clientY<=h.y+h.h){
-    if(h.id==="cup"&&world.roachX===null){A.SFX.lift();world.roachX=world.lw*.27+77;if(rm)world.cupLift=12}
+    if(h.id==="cup"&&world.roachX===null){A.SFX.lift();world.roachX=Math.round(world.lw*world.gxf)+77;if(rm)world.cupLift=12}
     if(h.id==="sprinkler"&&!world.sprinklerGone){A.SFX.blip();modal("Let him in?",["NO","NO"],()=>{A.SFX.nope();world.sprinklerGone=true;setTimeout(()=>world.sprinklerGone=false,20000)})}
     return;}}
 });
