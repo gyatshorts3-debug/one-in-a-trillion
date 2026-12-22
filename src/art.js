@@ -78,7 +78,7 @@ export class World{
     this.sky=sky;this.g=sky.getContext("2d");this.fx=fx;this.o=fx.getContext("2d");this.S=S;
     this.PX=3;this.gxf=.27;this.SC=1.9;this.AN=0.62;this.cam=0;this.parts=[];this.burstParts=[];this.snow=[];this.rate=.22;
     this.hits=[];this.cupLift=0;this.roachX=null;this.sprinklerGone=false;this.alfred=null;this.rmotion=false;this.december=new Date().getMonth()===11;
-    this.tierLines=null;this.riseSprite=null;
+    this.tierLines=null;this.riseSprite=null;this.speed=0;
     const rnd=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(42);
     this.clouds=[];for(let i=0;i<120;i++)this.clouds.push({a:120+i*62+rnd()*50,x:rnd(),w:18+rnd()*34,p:.75+rnd()*.4});
     this.homes=[];for(let i=0;i<45;i++)this.homes.push({a:520+i*132,x:i%2?.06+rnd()*.2:.66+rnd()*.2,v:(rnd()*3)|0});
@@ -149,9 +149,20 @@ export class World{
     if(this.tags&&this.groundY<this.lh+10){o.font='14px "JetBrains Mono", monospace';o.textAlign="center";for(const t of this.tags){if(t.y<0||t.y>H)continue;const w=o.measureText(t.t).width+10;o.fillStyle="rgba(0,0,0,.45)";o.fillRect(t.x-w/2,t.y-18,w,20);o.fillStyle="#fff";o.fillText(t.t,t.x,t.y-3)}}
     if(this.tagPos){o.font='bold 12px "JetBrains Mono", monospace';o.textAlign="center";o.fillStyle="#3a2208";o.fillText("BUY RAYMAN",this.tagPos.x,this.tagPos.y-4);o.fillText("999,999 pts",this.tagPos.x,this.tagPos.y+11)}
     // tier lines during rise
-    if(this.tierLines){o.imageSmoothingEnabled=false;o.font='14px "JetBrains Mono", monospace';for(const t of this.tierLines){const y=this.ys(t.a);if(y<0||y>H)continue;o.setLineDash([6,6]);o.strokeStyle="rgba(230,240,255,.32)";o.beginPath();o.moveTo(W*.18,y);o.lineTo(W-270,y);o.stroke();o.setLineDash([]);o.textAlign="right";const label=t.n+" · "+t.p;o.lineWidth=4;o.strokeStyle="rgba(6,12,10,.8)";o.strokeText(label,W-280,y-8);o.lineWidth=1;o.fillStyle=t.c;o.fillText(label,W-280,y-8);const s=S[t.k];o.drawImage(s,W-286-o.measureText(label).width-s.width*1.6-6,y-8-s.height*1.6+3,s.width*1.6,s.height*1.6)}}
-    // rising sprite orbit
-    if(this.riseSprite){o.imageSmoothingEnabled=false;const {img,y}=this.riseSprite;for(let i=0;i<7;i++){const an=now/380+i*Math.PI*2/7,cx=W/2+Math.cos(an)*200,yy=y+Math.sin(an)*34;o.globalAlpha=Math.sin(an)>0?1:.45;o.drawImage(img,cx-14,yy-14,28,28)}o.globalAlpha=1}
+    // speed lines while climbing
+    if(this.speed>0.002&&!this.rmotion){const n=Math.min(40,this.speed*900);o.strokeStyle="rgba(255,255,255,.55)";o.lineWidth=2;for(let i=0;i<n;i++){const x=Math.random()*W,y=Math.random()*H,l=40+this.speed*9000*Math.random();o.globalAlpha=.15+Math.random()*.35;o.beginPath();o.moveTo(x,y);o.lineTo(x,y+l);o.stroke()}o.globalAlpha=1;o.lineWidth=1}
+    // tier lines during the climb, flashing as they are passed
+    if(this.tierLines){o.imageSmoothingEnabled=false;for(const t of this.tierLines){const y=this.ys(t.a);if(y<-20||y>H+20)continue;const fl=t.flash?Math.max(0,1-(now-t.flash)/600):0;
+      o.setLineDash(fl?[]:[6,6]);o.lineWidth=1+fl*5;o.strokeStyle=fl?t.c:"rgba(230,240,255,.35)";o.beginPath();o.moveTo(W*.12,y);o.lineTo(W-260,y);o.stroke();o.setLineDash([]);o.lineWidth=1;
+      const sc=1+fl*.5;o.font=`bold ${Math.round(15*sc)}px "JetBrains Mono", monospace`;o.textAlign="right";const label=(t.passed?"✓ ":"")+t.n+" · "+t.p;o.lineWidth=4;o.strokeStyle="rgba(6,12,10,.85)";o.strokeText(label,W-280,y-8);o.lineWidth=1;o.fillStyle=t.c;o.fillText(label,W-280,y-8);
+      const s=S[t.k],ss=1.6*sc;o.drawImage(s,W-286-o.measureText(label).width-s.width*ss-6,y-8-s.height*ss+3,s.width*ss,s.height*ss)}}
+    // the mystery token: spins and upgrades as it passes each line, then pops
+    if(this.riseSprite){o.imageSmoothingEnabled=false;const r=this.riseSprite,img=r.img;let scale=5.6,sx=1;
+      if(r.pop){const q=Math.min(1,(now-r.pop)/450);scale=5.6*(q<.4?1+q/.4*1.1:2.1-(q-.4)/.6*.9);sx=1}else if(!this.rmotion){r.ang=(r.ang||0)+r.spin;sx=Math.cos(r.ang);if(Math.abs(sx)<.12)sx=.12*Math.sign(sx||1)}
+      const w=img.width*scale,h=img.height*scale,cy=r.y-110;
+      if(r.pop){const q=Math.min(1,(now-r.pop)/600);o.globalAlpha=1-q;o.fillStyle=r.col||"#fff";o.beginPath();o.arc(W/2,cy,60+q*260,0,Math.PI*2);o.fill();o.globalAlpha=1}
+      o.save();o.translate(W/2,cy);o.scale(sx,1);if(sx<0){o.filter="brightness(.55)"}o.drawImage(img,-w/2,-h/2,w,h);o.restore();o.filter="none";
+      if(!r.pop){for(let i=0;i<6;i++){const an=now/220+i*Math.PI/3,cx=W/2+Math.cos(an)*230,yy=r.y+Math.sin(an)*40;o.globalAlpha=Math.sin(an)>0?.9:.35;o.drawImage(S.pc,cx-13,yy-13,26,26)}o.globalAlpha=1}}
     // alfred walks the bottom of the screen polishing a coin
     if(this.alfred){const a=this.alfred,t=(now-a.t0)/1000,x=-80+t*140,sc=4,f=(now/220|0)%2;if(x>W+80)this.alfred=null;else{o.imageSmoothingEnabled=false;o.drawImage(S.alfred[f],x,H-22*sc-14,14*sc,22*sc);if((now/300|0)%2){o.fillStyle="#fff6c8";o.fillRect(x+13*sc,H-22*sc-14+10*sc,3,3)}o.font='13px "JetBrains Mono", monospace';o.textAlign="left";o.fillStyle="rgba(0,0,0,.5)";const msg="Alfred: polishing the first trillion, sir.";const mw=o.measureText(msg).width+12;o.fillRect(x+60,H-22*sc-30,mw,20);o.fillStyle="#fff";o.fillText(msg,x+66,H-22*sc-15)}}
     // burst particles

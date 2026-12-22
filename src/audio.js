@@ -44,6 +44,10 @@ function coin(t=0,base=1318,vol=.14){ tone({type:"square",f:base,t,dur:.06,vol})
 
 /* ---------- sound effects ---------- */
 const SFX={
+  whoosh(){ noise({dur:.7,vol:.22,type:"bandpass",f:300,f2:5000,q:1.5}); tone({type:"sawtooth",f:120,f2:700,dur:.6,vol:.06,filt:{type:"lowpass",f:2500}}); },
+  pass(k){ const n=["C5","E5","G5","C6","E6","G6"][Math.min(5,k)]; tone({type:"square",f:n,dur:.08,vol:.09}); tone({type:"square",f:n,t:.08,dur:.14,vol:.07,detune:1200}); noise({dur:.08,vol:.08,f:6000}); },
+  stall(){ for(let i=0;i<3;i++){ tone({type:"sine",f:60,f2:45,t:i*.45,dur:.25,vol:.5}); tone({type:"triangle",f:"A2",t:i*.45,dur:.2,vol:.1}); } },
+  pop(){ tone({type:"square",f:"C6",f2:"C7",dur:.12,vol:.1}); noise({dur:.15,vol:.15,f:3000}); },
   sad(){ tone({type:"square",f:"E5",dur:.12,vol:.08}); tone({type:"square",f:"C5",t:.14,dur:.12,vol:.08}); tone({type:"square",f:"A4",t:.28,dur:.3,vol:.08}); tone({type:"triangle",f:"A2",f2:"E2",t:.28,dur:.5,vol:.18}); coin(.05,700,.05); },
   vaultOpen(){ noise({dur:1.4,vol:.22,type:"lowpass",f:200,f2:2000,q:1}); tone({type:"sawtooth",f:55,f2:220,dur:1.3,vol:.08,filt:{type:"lowpass",f:900}}); for(let i=0;i<6;i++) tone({type:"square",f:["C5","E5","G5","C6","E6","G6"][i],t:1.2+i*.07,dur:.12,vol:.07}); noise({t:1.2,dur:.6,vol:.12,f:5000}); },
   vaultClose(){ tone({type:"sine",f:120,f2:40,dur:.5,vol:.5}); noise({dur:.35,vol:.3,type:"lowpass",f:700}); tone({type:"square",f:"C3",t:.45,dur:.15,vol:.08}); tone({type:"square",f:"B2",t:.62,dur:.4,vol:.08}); },
