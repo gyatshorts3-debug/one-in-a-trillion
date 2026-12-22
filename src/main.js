@@ -12,7 +12,7 @@ import * as A from "./audio.js";
 
 const $=id=>document.getElementById(id);
 const body=document.body;
-const MFR_URL="https://store.steampowered.com/app/2972800/My_Femboy_Roommate/";
+const MFR_URL="https://store.steampowered.com/app/3367820/My_Femboy_Roommate_Special_Weekend/";
 const ALT=7000/MAX_POINTS;
 const LEVELS=[0,0,1,1,2,2,3,3,3];
 const store={get(k,d){try{const v=localStorage.getItem("oiat_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("oiat_"+k,JSON.stringify(v))}catch(e){}}};
@@ -53,25 +53,17 @@ async function boot(){
   $("rimg").src=S.url.ot;$("gimg").src=S.url.succ;
   if(world.december) $("saint").textContent="❄ SAINT LICKY EDITION · TODAY ONLY ❄";
   requestAnimationFrame(frame);
-  late();
+  enter();
 }
 
-/* ---------- the game is late ---------- */
-function late(){
-  setState("late");world.cam=.04*innerHeight/world.SC;camTo=world.cam;camD=0;
-  let left=370*60;const t=$("ltTime"),jk=$("ltJk");jk.classList.remove("on");$("ltSub").textContent="he's not late, the stream is early";
-  const begin=performance.now(),dur=rm?300:2600;
-  const tick=()=>{if(state!=="late")return;const p=Math.min(1,(performance.now()-begin)/dur);const v=Math.round(left*(1-p*.985));t.textContent=`${Math.floor(v/60)}:${String(v%60).padStart(2,"0")}`;
-    if(p<1) requestAnimationFrame(tick); else { t.textContent="5:33";$("ltSub").textContent="...";later(500,()=>{jk.classList.add("on");if(audioOn)A.SFX.nope();later(1000,title)}) }};
-  tick();
-}
-$("late").addEventListener("click",()=>{if(state==="late")title()});
+/* ---------- click to enter (browsers only allow sound after a click) ---------- */
+function enter(){ setState("enter");world.cam=.04*innerHeight/world.SC;camTo=world.cam;camD=0; }
+$("enterBtn").addEventListener("click",()=>{startAudio();A.SFX.blip();title()});
 
 /* ---------- title ---------- */
 function title(){
   setState("title");moveCam(.04*innerHeight/world.SC,1200);world.rate=.22;world.tierLines=null;world.riseSprite=null;
   $("climbNo").textContent="CLIMB #"+(store.get("climbs",0)+1);
-  if(!audioOn) $("sndHint").textContent="🔊 CLICK ANYWHERE FOR SOUND";
   if(audioOn&&(!A.currentSong()||A.isGame())) A.playSong("title");
 }
 $("start").addEventListener("click",()=>{startAudio();A.SFX.submit();newRun()});
@@ -96,7 +88,7 @@ function countdown(){
   setState("count");pips();moveCam(run.score*ALT,900);
   A.setLevel(LEVELS[run.i]);
   let n=3;$("cn").textContent=n;A.SFX.countdown();
-  const tick=()=>{n--;if(n>0){$("cn").textContent=n;later(800,tick)}else later(800,prompt)};later(800,tick);
+  const tick=()=>{n--;if(n>0){$("cn").textContent=n;later(800,tick)}else prompt()};later(800,tick);
 }
 function prompt(){
   setState("prompt");const r=run.cur;
@@ -175,7 +167,7 @@ function reveal(){
 function afterRound(){revealAt=performance.now();pips();$("nw").textContent=money(run.score);$("next").textContent=(run.i>=7&&(run.isVault()||run.hadTop()||run.i>=8))?"SEE RESULTS ▶":"CONTINUE ▶";later(250,()=>$("next").focus({preventScroll:true}))}
 function gags(r){
   const n=r.answer[0].toLowerCase();
-  if(n==="zoinkgd"||n==="the zoink raid"){later(900,()=>{const z=$("zoink");z.classList.remove("on");void z.offsetWidth;z.classList.add("on");A.SFX.zoink()})}
+  if(n==="zoinkgd"||n==="the zoink raid"){later(700,()=>{const z=$("zoink");z.classList.remove("on");void z.offsetWidth;z.classList.add("on");A.stopMusic(true);A.SFX.zoink();later(3000,()=>{if(state==="reveal")A.continueBack()})})}
   if(n==="mrsupersuccc"){later(900,()=>{const g=$("glitch");g.classList.remove("on");void g.offsetWidth;g.classList.add("on");A.SFX.glitch();world.succGlitch=performance.now()+2500})}
 }
 $("next").addEventListener("click",()=>{if(state!=="reveal"||performance.now()-revealAt<350)return;A.SFX.cont();
@@ -183,7 +175,7 @@ $("next").addEventListener("click",()=>{if(state!=="reveal"||performance.now()-r
   const nxt=run.next();
   world.rate=.22;
   if(nxt==="end"){results();return}
-  if(wasTop) A.continueBack();
+  if(wasTop||!A.isGame()) A.continueBack();
   if(nxt==="vault"){vaultIntro();return}
   countdown();
 });
@@ -261,7 +253,7 @@ function modal(text,btns,cb){$("mtext").textContent=text;$("mbtns").innerHTML=bt
 /* ---------- menu ---------- */
 function toggleMenu(open){
   open=open??!body.classList.contains("menu");
-  if(state==="boot"||state==="late")return;
+  if(state==="boot"||state==="enter")return;
   body.classList.toggle("menu",open);
   if(state==="prompt"){if(open)pausedAt=performance.now();else{t0+=performance.now()-pausedAt;pausedAt=0;$("ans").focus()}}
 }

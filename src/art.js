@@ -29,8 +29,22 @@ export function makeSprites(){
     hat:spr(16,10,P=>{P(0,7,"#f4f4f4",16,3);P(2,4,"#d32f2f",11,3);P(5,2,"#d32f2f",7,2);P(8,0,"#d32f2f",4,2);P(12,1,"#d32f2f",2,2);P(13,2,"#f4f4f4",3,3);P(3,4,"#e85050",4,1)}),
     tag:spr(46,16,P=>{P(1,2,"#fff6c8",44,13);P(0,3,"#fff6c8",1,11);P(45,3,"#fff6c8",1,11);P(1,2,"#c99a2a",44,1);P(1,14,"#c99a2a",44,1);P(4,0,"#5b3418",1,3);P(41,0,"#5b3418",1,3)}),
   };
-  S.robin=[0,1].map(f=>spr(12,18,P=>{person(P,{hair:"#d9a066",top:"#e98cb2",pants:"#3a4a7a",f});if(f){P(4,4,"#f1c7a0",1,1);P(7,4,"#f1c7a0",1,1);P(4,4,"#222",1,1)}}));
-  S.robinBlink=spr(12,18,P=>{person(P,{hair:"#d9a066",top:"#e98cb2",pants:"#3a4a7a"});P(4,4,"#f1c7a0");P(7,4,"#f1c7a0");P(4,4,"#c08a68",1,1);P(7,4,"#c08a68",1,1)});
+  const hoodieGirl=(f,blink)=>spr(14,20,P=>{
+    const H="#6b3f2a",HL="#8f5c3d",SK="#f0c39c",HO="#3f7a4f",HD="#2e5c3a",PA="#33304a";
+    // wolf cut: choppy layers, curtain fringe, flicks past the jaw
+    P(3,0,H,8,1);P(2,1,H,10,1);P(1,2,H,12,2);P(4,1,HL,4,1);P(2,2,HL,2,1);
+    P(1,4,H,2,4);P(11,4,H,2,4);P(0,6,H,1,3);P(13,6,H,1,3);P(1,8,H,1,2);P(12,8,H,1,2);
+    P(3,4,SK,8,5);P(3,4,H,3,1);P(8,4,H,3,1);P(6,4,H,2,1);P(3,5,H,1,1);P(10,5,H,1,1);
+    if(blink){P(4,6,"#5a3a2a",2,1);P(8,6,"#5a3a2a",2,1)}else{P(4,6,"#2a1a12",2,1);P(8,6,"#2a1a12",2,1);P(5,6,"#7a4a30");P(9,6,"#7a4a30")}
+    P(6,8,"#c0705a",2,1);P(3,7,"#f3a0a0");P(10,7,"#f3a0a0");
+    // hoodie with hood bunched behind the neck
+    P(2,9,HD,10,1);P(1,10,HO,12,6);P(2,10,HD,1,1);P(11,10,HD,1,1);P(6,10,"#e9e4d8",1,3);P(7,10,"#e9e4d8",1,2);
+    P(0,11,HO,1,5);P(13,11,HO,1,5);P(4,13,HD,6,2);P(0,16,SK);P(13,16,SK);P(1,15,HD,12,1);
+    P(3,16,PA,8,3);P(6,16,"#24223a",2,3);
+    if(f){P(3,19,"#1a1a1a",3,1);P(8,19,"#1a1a1a",3,1)}else{P(2,19,"#1a1a1a",3,1);P(9,19,"#1a1a1a",3,1)}
+  });
+  S.robin=[0,1].map(f=>hoodieGirl(f,false));
+  S.robinBlink=hoodieGirl(0,true);
   const robot=(f,eye)=>spr(14,20,P=>{
     P(6,0,"#9aa6b2",2,2);P(7,0,eye);P(2,2,"#c9d3dd",10,7);P(2,2,"#e6edf3",10,1);P(1,3,"#8c97a2",1,5);P(12,3,"#8c97a2",1,5);
     P(3,4,"#0b1a24",8,3);P(3+f*2,5,eye,3,1);P(5,8,"#6b7682",4,1);
@@ -108,7 +122,7 @@ export class World{
     if(this.roachX===null) this.hits.push({id:"cup",x:(dx+2)*PX,y:(gy-18)*PX,w:12*PX,h:12*PX});
     // robin + supersucc3000 standing outside, idle
     const rb=(now/450|0)%2, blink=(now%3200)<160;
-    g.drawImage(blink?S.robinBlink:S.robin[rb],gx-66,gy-18-(rb?1:0));
+    g.drawImage(blink?S.robinBlink:S.robin[rb],gx-68,gy-20-(rb?1:0));
     const sf=this.succGlitch&&now<this.succGlitch?S.succRed:S.succ[(now/300|0)%4];
     g.drawImage(sf,gx-36,gy-20+((now/700|0)%2));
     this.tags=[{t:"Robin",x:(gx-60)*PX,y:(gy-22)*PX},{t:"SUPERSUCC3000",x:(gx-29)*PX,y:(gy-24)*PX}];
@@ -123,18 +137,18 @@ export class World{
   burst(x,y,n=60,gold=true){if(this.rmotion)n=Math.min(n,14);for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=4+Math.random()*9;this.burstParts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5,r:Math.random()*6,vr:(Math.random()-.5)*.4,life:1,img:gold?(Math.random()<.7?this.S.pc:this.S.ot):this.S.al})}}
   drawFx(now,st){
     const o=this.o,W=this.W,H=this.H,S=this.S;o.clearRect(0,0,W,H);
-    if(st.state!=="results"&&st.state!=="title"&&st.state!=="late"&&W>=760){
+    if(st.state!=="results"&&st.state!=="title"&&st.state!=="enter"&&W>=760){
       o.font='13px "JetBrains Mono", monospace';const x=W-190,u=205.9/1,aT=this.cam+H*this.AN/this.SC,aB=this.cam-H*(1-this.AN)/this.SC;
       o.strokeStyle="rgba(220,235,255,.45)";o.fillStyle="rgba(220,235,255,.7)";o.beginPath();o.moveTo(x,0);o.lineTo(x,H*.9);o.stroke();
-      const step=205.9/20;for(let k=Math.floor(aB/step);k<=Math.ceil(aT/step);k++){if(k<0)continue;const y=this.ys(k*step);if(y<0||y>H*.9)continue;const L=k%20===0?14:k%10===0?9:5;o.beginPath();o.moveTo(x-L,y);o.lineTo(x,y);o.stroke();if(k%20===0){o.textAlign="right";o.fillText("$"+k/20+"T",x-18,y+4)}}
+      const step=205.9/20;for(let k=Math.floor(aB/step);k<=Math.ceil(aT/step);k++){if(k<0)continue;const y=this.ys(k*step);if(y<0||y>H*.9)continue;const L=k%20===0?14:k%10===0?9:5;o.beginPath();o.moveTo(x-L,y);o.lineTo(x,y);o.stroke();if(k%20===0){o.textAlign="right";o.lineWidth=4;o.strokeStyle="rgba(6,12,10,.75)";o.strokeText("$"+k/20+"T",x-18,y+4);o.fillStyle="#f2f7ff";o.fillText("$"+k/20+"T",x-18,y+4);o.lineWidth=1;o.strokeStyle="rgba(220,235,255,.45)"}}
       o.fillStyle="#ffcf4a";o.beginPath();o.moveTo(x+4,H*this.AN);o.lineTo(x+14,H*this.AN-6);o.lineTo(x+14,H*this.AN+6);o.fill();o.textAlign="right";o.fillText("YOU",x-18,H*this.AN-8);
-      o.globalAlpha=.65;o.fillStyle="#e8f0ff";for(const[t,txt,sd]of this.CAPS){const y=this.ys(t*205.9);if(y<20||y>H*.88)continue;o.textAlign=sd==="l"?"left":"right";o.fillText(txt,sd==="l"?W*.14:W-220,y)}o.globalAlpha=1;
+      o.lineWidth=4;o.strokeStyle="rgba(6,12,10,.75)";o.fillStyle="#f2f7ff";for(const[t,txt,sd]of this.CAPS){const y=this.ys(t*205.9);if(y<20||y>H*.88)continue;o.textAlign=sd==="l"?"left":"right";const xx=sd==="l"?W*.14:W-220;o.strokeText(txt,xx,y);o.fillText(txt,xx,y)}o.lineWidth=1;
     }
     // nametags minecraft style
     if(this.tags&&this.groundY<this.lh+10){o.font='14px "JetBrains Mono", monospace';o.textAlign="center";for(const t of this.tags){if(t.y<0||t.y>H)continue;const w=o.measureText(t.t).width+10;o.fillStyle="rgba(0,0,0,.45)";o.fillRect(t.x-w/2,t.y-18,w,20);o.fillStyle="#fff";o.fillText(t.t,t.x,t.y-3)}}
     if(this.tagPos){o.font='bold 12px "JetBrains Mono", monospace';o.textAlign="center";o.fillStyle="#3a2208";o.fillText("BUY RAYMAN",this.tagPos.x,this.tagPos.y-4);o.fillText("999,999 pts",this.tagPos.x,this.tagPos.y+11)}
     // tier lines during rise
-    if(this.tierLines){o.imageSmoothingEnabled=false;o.font='14px "JetBrains Mono", monospace';for(const t of this.tierLines){const y=this.ys(t.a);if(y<0||y>H)continue;o.setLineDash([6,6]);o.strokeStyle="rgba(230,240,255,.32)";o.beginPath();o.moveTo(W*.18,y);o.lineTo(W-270,y);o.stroke();o.setLineDash([]);o.fillStyle=t.c;o.textAlign="right";const label=t.n+" · "+t.p;o.fillText(label,W-280,y-8);const s=S[t.k];o.drawImage(s,W-286-o.measureText(label).width-s.width*1.6-6,y-8-s.height*1.6+3,s.width*1.6,s.height*1.6)}}
+    if(this.tierLines){o.imageSmoothingEnabled=false;o.font='14px "JetBrains Mono", monospace';for(const t of this.tierLines){const y=this.ys(t.a);if(y<0||y>H)continue;o.setLineDash([6,6]);o.strokeStyle="rgba(230,240,255,.32)";o.beginPath();o.moveTo(W*.18,y);o.lineTo(W-270,y);o.stroke();o.setLineDash([]);o.textAlign="right";const label=t.n+" · "+t.p;o.lineWidth=4;o.strokeStyle="rgba(6,12,10,.8)";o.strokeText(label,W-280,y-8);o.lineWidth=1;o.fillStyle=t.c;o.fillText(label,W-280,y-8);const s=S[t.k];o.drawImage(s,W-286-o.measureText(label).width-s.width*1.6-6,y-8-s.height*1.6+3,s.width*1.6,s.height*1.6)}}
     // rising sprite orbit
     if(this.riseSprite){o.imageSmoothingEnabled=false;const {img,y}=this.riseSprite;for(let i=0;i<7;i++){const an=now/380+i*Math.PI*2/7,cx=W/2+Math.cos(an)*200,yy=y+Math.sin(an)*34;o.globalAlpha=Math.sin(an)>0?1:.45;o.drawImage(img,cx-14,yy-14,28,28)}o.globalAlpha=1}
     // alfred walks the bottom of the screen polishing a coin

@@ -24,3 +24,5 @@ t(2,"lronic");t(2,"lrhonic");t(2,"detroitdweller");t(2,"not_cookiee");t(2,"tornn
 t(3,"gamble");t(3,"!gamble");t(3,"!minecraftincidentof2025");t(4,"lickyt1bald");t(4,"Bald");t(4,"doesheknow");t(4,"kappa");t(4,"hampter");
 t(5,"zoinkgd");t(5,"mauthemaus");t(6,"alfred the butler");t(6,"drain pasta");t(6,"the 45 homes");t(6,"pre zoink raid");t(6,"zoink raid");
 t(7,"sign dummy");t(7,"tts");t(7,"24 hr stream");t(8,"scrooge");t(8,"greedy");t(8,"generous");t(8,"bald");t(9,"tornnado22");t(9,"juliesiina");t(9,"ripe_cloud");
+
+t(7,"rayman");t(7,"punch");t(7,"potty word");t(6,"sprinkler");t(6,"jupiter");t(1,"trees");t(1,"getting over");t(2,"succ");t(4,"hampt");t(5,"zoink");t(8,"stingy guy");t(1,"zzzz");t(2,"qwerty");t(1,"silksong");t(6,"butler");t(3,"discord");t(1,"persona");
