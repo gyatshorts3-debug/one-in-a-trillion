@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One in a Trillion</title>
+<meta name="description" content="The daily climb. Name the rarest LickyT answers and climb to $34 trillion.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23ffcf4a' stroke='%239a6410'/%3E%3Ctext x='8' y='12' font-size='10' text-anchor='middle' fill='%239a6410' font-family='monospace' font-weight='bold'%3E$%3C/text%3E%3C/svg%3E">
+</head>
+<body data-s="boot">
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="flash" aria-hidden="true"></div>
+<div id="scan"></div><div id="vig"></div>
+
+<section id="boot" class="scr"><p class="px">LOADING THE VAULT…</p></section>
+
+<section id="late" class="scr">
+  <p class="lt-top">STARTING SOON</p>
+  <p class="lt-time px" id="ltTime">370:00</p>
+  <p class="lt-sub" id="ltSub">he's not late, the stream is early</p>
+  <p class="lt-jk px" id="ltJk">jk</p>
+</section>
+
+<header id="hud">
+  <div class="box notch"><small>NET WORTH</small><b id="nw">$0.00T</b></div>
+  <div id="pipw"><div id="pips"></div><small id="pl">PROMPT 1 OF 8</small></div>
+  <div class="box r notch"><small>SCORE</small><b id="sc">0</b></div>
+</header>
+
+<section id="title" class="scr">
+  <h1>ONE IN A TRILLION</h1>
+  <h2>THE DAILY CLIMB</h2>
+  <p class="tsub">8 prompts · 25 seconds each · rarer answers climb higher</p>
+  <p class="saint" id="saint"></p>
+  <div id="tbot">
+    <details><summary>▸ HOW TO PLAY</summary><p>Every prompt is about LickyT. Type one answer before the clock runs out. Common answers are Pocket Change. The answer nobody thinks of is One in a Trillion. Every point adds to his net worth on the way to $34 trillion. Wrong answers cost nothing, so keep guessing while the clock runs.</p></details>
+    <button id="start" class="notch">▲ START CLIMBING ▲</button>
+    <div id="trow"><span id="climbNo">CLIMB #1</span><span>ESC = MENU</span><span id="sndHint">🔊 SOUND ON</span></div>
+  </div>
+  <button id="bait" class="notch">CLICK ME FOR<br><b>10 SUBS</b></button>
+</section>
+
+<div id="count" class="scr">climbing · the clock starts in <b id="cn">3</b></div>
+
+<section id="prompt" class="scr notch">
+  <small id="pn">PROMPT 1 OF 8</small>
+  <h3 id="pq">…</h3>
+  <p id="pfoot">▲ rarer answers climb higher ▲</p>
+</section>
+
+<section id="bar" class="scr">
+  <div id="toast" class="notch"></div>
+  <form id="f" autocomplete="off">
+    <svg id="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#08120d" stroke="#16261f" stroke-width="4"/><circle id="rc" cx="32" cy="32" r="28" fill="none" stroke="#3ddc84" stroke-width="4" stroke-dasharray="176" stroke-dashoffset="0" transform="rotate(-90 32 32)"/><text id="rn" x="32" y="39" text-anchor="middle" font-family="Pixelify Sans, monospace" font-size="20" fill="#eef3ea">25</text></svg>
+    <label for="ans" class="sr">Your answer</label>
+    <input id="ans" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="type one answer…">
+    <button id="go" type="submit">CLIMB</button>
+  </form>
+  <div id="prog"><i id="pg"></i></div>
+</section>
+
+<div id="cap" class="scr notch"></div>
+
+<section id="reveal" class="scr">
+  <img id="rimg" alt="">
+  <div id="rt"></div>
+  <div id="ra"></div>
+  <div id="rp"></div>
+  <div id="rf"></div>
+</section>
+<button id="next" class="notch">CONTINUE ▶</button>
+
+<section id="vaultIntro" class="scr">
+  <p class="vi1 px">THE SKY CRACKS OPEN</p>
+  <p class="vi2">No One in a Trillion yet. The Vault gives you one last shot.</p>
+  <p class="vi3 px">BONUS PROMPT · DOUBLE POINTS</p>
+</section>
+
+<section id="results" class="scr" aria-label="Results recap">
+  <div class="col">
+    <div class="rh"><span class="px">ONE IN A TRILLION</span><small id="rhNo">CLIMB #1 COMPLETE</small></div>
+    <div id="big"></div>
+    <div id="ptsbar"><i id="ptsfill"></i></div>
+    <svg id="curve" viewBox="0 0 480 130" aria-hidden="true"></svg>
+    <p class="cap2" id="pct"></p>
+    <h4>CLIMB LOG <span>HIGHER = RARER</span></h4>
+    <div id="log"></div>
+    <h4 style="margin-top:44px">THE LEDGER</h4>
+    <ul class="led" id="led"></ul>
+    <div class="rbtns">
+      <button id="copy" class="notch">COPY RESULT</button>
+      <button id="replay" class="notch">REPLAY ↺</button>
+    </div>
+    <button id="again" class="notch">PLAY AGAIN ▲</button>
+    <h4>THE RECEIPTS <span>CLICK A ROUND FOR EVERY ANSWER</span></h4>
+    <div id="rec"></div>
+    <p class="foot">Made for LickyT's stream. Answers come from his streams, chat and the wiki. Technically Correct answers count but aren't listed.</p>
+  </div>
+</section>
+
+<section id="replayBox" class="scr">
+  <small id="rpN">REPLAY · ROUND 1</small>
+  <h3 id="rpQ"></h3>
+  <div id="rpA"></div>
+  <div id="rpT"></div>
+  <button id="rpSkip" class="notch">SKIP ▶▶</button>
+</section>
+
+<div id="modal" class="scr"><div class="mbox notch"><p id="mtext"></p><div id="mbtns"></div></div></div>
+
+<section id="menu" class="scr" aria-label="Menu">
+  <div class="mbox notch">
+    <p class="px mt">PAUSED</p>
+    <label>MUSIC <input type="range" id="vMusic" min="0" max="100" value="70"></label>
+    <label>EFFECTS <input type="range" id="vSfx" min="0" max="100" value="85"></label>
+    <label class="ck"><input type="checkbox" id="rm"> REDUCED MOTION</label>
+    <div class="mrow"><button id="resume" class="notch">RESUME</button><button id="restart" class="notch">RESTART</button></div>
+    <p class="mhint">Esc to close</p>
+  </div>
+</section>
+
+<div id="zoink" class="scr"><p class="px">he changed</p></div>
+<div id="glitch" class="scr"><img id="gimg" alt=""><p class="px">SUPERSUCC3000 ONLINE</p></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
