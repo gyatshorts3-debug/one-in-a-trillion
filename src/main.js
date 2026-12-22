@@ -6,7 +6,7 @@ import "@fontsource/jetbrains-mono/latin-600.css";
 import "@fontsource/jetbrains-mono/latin-700.css";
 import "./style.css";
 import {loadBank} from "./bankload.js";
-import {Run,money,worthOf,percentile,LEDGER,ROUND_SECONDS,MAX_POINTS} from "./engine.js";
+import {Run,money,worthOf,percentile,ledger,ROUND_SECONDS,MAX_POINTS} from "./engine.js";
 import {makeSprites,TIERS,World} from "./art.js";
 import * as A from "./audio.js";
 
@@ -17,7 +17,6 @@ const ALT=7000/MAX_POINTS;
 const DIST=[35,70,430,1420,3550,8500];
 const altOf=rs=>rs.reduce((s,r)=>s+(r.tier>=0?DIST[r.tier]*(r.vault?2:1):0),0);
 const curAlt=()=>run?altOf(run.all()):0;
-const LEVELS=[0,0,1,1,2,2,3,3,3];
 const store={get(k,d){try{const v=localStorage.getItem("oiat_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("oiat_"+k,JSON.stringify(v))}catch(e){}}};
 
 let S,world,bank,run,state="boot",gen=0,audioOn=false;
@@ -94,20 +93,20 @@ function newRun(){
 
 /* ---------- rounds ---------- */
 function pips(){
-  const rs=run.all();const n=run.vault?9:8;let h="";
-  for(let i=0;i<n;i++){const r=rs[i];const done=r&&r.status!=="open";const c=done?(r.tier<0?"#2a3a33":TIERS[r.tier].c):"";h+=`<i class="${i===run.i?"cur":""} ${i===8?"vault":""}" style="${done?"background:"+c:""}"></i>`}
+  const N=run.rounds.length,rs=run.all();const n=run.vault?N+1:N;let h="";
+  for(let i=0;i<n;i++){const r=rs[i];const done=r&&r.status!=="open";const c=done?(r.tier<0?"#2a3a33":TIERS[r.tier].c):"";h+=`<i class="${i===run.i?"cur":""} ${i===N?"vault":""}" style="${done?"background:"+c:""}"></i>`}
   $("pips").innerHTML=h;
-  $("pl").textContent=run.isVault()?"THE VAULT · DOUBLE POINTS":`PROMPT ${run.i+1} OF 8`;
+  $("pl").textContent=run.isVault()?"THE VAULT · DOUBLE POINTS":`PROMPT ${run.i+1} OF ${run.rounds.length}`;
 }
 function countdown(){
   setState("count");pips();moveCam(curAlt(),900);
-  A.setLevel(LEVELS[run.i]);
+  A.setLevel(Math.min(3,Math.floor(run.i*4/run.rounds.length)));
   let n=3;const cpop=()=>{const c=$("cn");c.textContent=n;c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop")};cpop();A.SFX.countdown();
   const tick=()=>{n--;if(n>0){cpop();later(800,tick)}else prompt()};later(800,tick);
 }
 function prompt(){
   setState("prompt");const r=run.cur;
-  $("pn").textContent=run.isVault()?"THE VAULT · BONUS PROMPT · DOUBLE POINTS":`PROMPT ${run.i+1} OF 8`;
+  $("pn").textContent=run.isVault()?"THE VAULT · BONUS PROMPT · DOUBLE POINTS":`PROMPT ${run.i+1} OF ${run.rounds.length}`;
   $("pq").textContent=r.q.prompt;$("pfoot").textContent=run.isVault()?"▲ land a One in a Trillion and the vault is yours ▲":"▲ rarer answers climb higher ▲";
   const a=$("ans");a.value="";a.classList.remove("bad");hideToast();$("go").classList.remove("on");
   t0=performance.now();pausedAt=0;lastTick=99;timerLive=true;
@@ -211,7 +210,7 @@ function reveal(){
   if(!alfredDone&&worthOf(run.score)>=1){alfredDone=true;later(1500,()=>{world.alfred={t0:performance.now()}})}
   afterRound();
 }
-function afterRound(){revealAt=performance.now();pips();if(!rollS)$("nw").textContent=money(run.score);$("next").textContent=(run.i>=7&&(run.isVault()||run.hadTop()||run.i>=8))?"SEE RESULTS ▶":"CONTINUE ▶";later(250,()=>$("next").focus({preventScroll:true}))}
+function afterRound(){revealAt=performance.now();pips();if(!rollS)$("nw").textContent=money(run.score);$("next").textContent=(run.i>=run.rounds.length-1&&(run.isVault()||run.hadTop()||run.i>=run.rounds.length))?"SEE RESULTS ▶":"CONTINUE ▶";later(250,()=>$("next").focus({preventScroll:true}))}
 function gags(r){
   const n=r.answer[0].toLowerCase();
   if(n==="zoinkgd"||n==="the zoink raid"){later(700,()=>{const z=$("zoink");z.classList.remove("on");void z.offsetWidth;z.classList.add("on");A.stopMusic(true);A.SFX.zoink();later(3000,()=>{if(state==="reveal")A.continueBack()})})}
@@ -241,14 +240,14 @@ function results(){
   $("ptsfill").style.width="0";requestAnimationFrame(()=>requestAnimationFrame(()=>$("ptsfill").style.width=Math.min(100,sc/MAX_POINTS*100)+"%"));
   const p=percentile(sc);$("pct").textContent=`RICHER THAN ${p}% OF CHAT`;
   // curve
-  const pts=[];for(let x=0;x<=800;x+=10){const y=Math.exp(-((x-260)**2)/(2*120*120));pts.push([x/800*470+5,112-y*96])}
-  const d="M"+pts.map(q=>q.map(v=>v.toFixed(1)).join(" ")).join(" L");const cx=Math.min(sc,800),yx=cx/800*470+5,yy=112-Math.exp(-((cx-260)**2)/(2*120*120))*96;
-  $("curve").innerHTML=`<path d="${d} L475 112 L5 112 Z" fill="rgba(61,220,132,.12)"/><path d="${d}" fill="none" stroke="#3ddc84" stroke-width="2"/><line x1="5" y1="112" x2="475" y2="112" stroke="#2a4538"/><line x1="${yx}" y1="${yy}" x2="${yx}" y2="112" stroke="#ffcf4a" stroke-width="2"/><circle cx="${yx}" cy="${yy}" r="4" fill="#ffcf4a"/>`+[0,200,400,600,800].map(v=>`<text x="${v/800*470+5}" y="126" font-size="10" fill="#56756a" text-anchor="${v===800?"end":v===0?"start":"middle"}" font-family="JetBrains Mono, monospace">${v}</text>`).join("")+`<text x="${yx}" y="${Math.max(10,yy-8)}" font-size="10" fill="#ffcf4a" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700">YOU</text>`;
+  const M=MAX_POINTS,k=M/800,pts=[];for(let x=0;x<=M;x+=10){const y=Math.exp(-((x-260*k)**2)/(2*(120*k)**2));pts.push([x/M*470+5,112-y*96])}
+  const d="M"+pts.map(q=>q.map(v=>v.toFixed(1)).join(" ")).join(" L");const cx=Math.min(sc,M),yx=cx/M*470+5,yy=112-Math.exp(-((cx-260*k)**2)/(2*(120*k)**2))*96;
+  $("curve").innerHTML=`<path d="${d} L475 112 L5 112 Z" fill="rgba(61,220,132,.12)"/><path d="${d}" fill="none" stroke="#3ddc84" stroke-width="2"/><line x1="5" y1="112" x2="475" y2="112" stroke="#2a4538"/><line x1="${yx}" y1="${yy}" x2="${yx}" y2="112" stroke="#ffcf4a" stroke-width="2"/><circle cx="${yx}" cy="${yy}" r="4" fill="#ffcf4a"/>`+[0,M/4,M/2,M*3/4,M].map(v=>`<text x="${v/M*470+5}" y="126" font-size="10" fill="#56756a" text-anchor="${v===M?"end":v===0?"start":"middle"}" font-family="JetBrains Mono, monospace">${v}</text>`).join("")+`<text x="${yx}" y="${Math.max(10,yy-8)}" font-size="10" fill="#ffcf4a" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700">YOU</text>`;
   // climb log
   const maxP=Math.max(100,...rs.map(r=>r.pts));const sclH=180/maxP;
   $("log").innerHTML=[0,.25,.5,.75,1].map(v=>`<div class="gl" style="bottom:${v*180}px"><span>${Math.round(v*maxP)}</span></div>`).join("")+rs.map((r,i)=>{const lbl=r.vault?"V":i+1;if(r.tier<0)return`<div class="c"><div class="miss"></div><div class="n">${lbl}</div></div>`;const t=TIERS[r.tier],h=r.pts*sclH;return`<div class="c"><div class="st" style="height:${h}px;background:linear-gradient(${t.c},transparent)"></div><div class="ic" style="bottom:${h}px">${img(t.k,1.6)}</div><div class="n">${lbl}</div></div>`}).join("");
   const LK=["pc","al","bm","pg","ot"];
-  $("led").innerHTML=LEDGER.map((l,i)=>`<li class="${sc>=l[0]&&sc<=l[1]?"on":""}">${img(LK[i],1.3)}<b style="color:${TIERS.find(t=>t.k===LK[i]).c}">${l[0]}${l[1]>2000?"+":"–"+l[1]}</b><span>${l[2]}</span></li>`).join("");
+  $("led").innerHTML=ledger().map((l,i)=>`<li class="${sc>=l[0]&&sc<=l[1]?"on":""}">${img(LK[i],1.3)}<b style="color:${TIERS.find(t=>t.k===LK[i]).c}">${l[0]}${l[1]>2000?"+":"–"+l[1]}</b><span>${l[2]}</span></li>`).join("");
   $("rec").innerHTML=rs.map((r,i)=>{const t=r.tier<0?null:TIERS[r.tier];const vis=r.q.answers.filter(a=>!a[3]).length;
     return`<div class="rr" data-i="${i}"><button aria-expanded="false"><span class="pl">${r.vault?"V":i+1}</span><span>${t?img(t.k,1.4):img("miss",1.4)}</span><span><span class="q">${esc(r.q.prompt)}</span><span class="a">${r.answer?esc(r.answer[0]):"—"}</span><span class="o">${t?t.n.toLowerCase()+` · one of ${r.q.answers.length.toLocaleString()} answers on the list`:"the clock beat him to it"}</span></span><span class="pts" style="color:${t?t.c:"#56756a"}">${r.pts}</span><span class="pl">+</span></button><div class="det"></div></div>`}).join("");
   $("results").scrollTop=0;

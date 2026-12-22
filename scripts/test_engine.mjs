@@ -9,9 +9,9 @@ function play(answers,vaultAns){
   if(state==="vault"){ const r=run.submit(vaultAns); if(r.kind!=="hit") run.timeUp(); state=run.next(); }
   return {run,state};
 }
-let {run,state}=play(["jump king","lrhonic","gamble","doesheknow","mauthemaus","alfred the butler","sign dummy","scrooge"]);
+let {run,state}=play(["jump king","lrhonic","gamble","doesheknow","mauthemaus","alfred the butler","sign dummy","scrooge","jackstn24","crashout"]);
 console.log("A state",state,"score",run.score,money(run.score),"vault?",!!run.vault,run.all().map(r=>r.tier).join(","));
-({run,state}=play(["brawlhalla","detroitdweller",null,"bald","asdf","greedy_t","tts","greedy"],"tornnado22"));
+({run,state}=play(["brawlhalla","detroitdweller",null,"bald","asdf","greedy_t","tts","greedy","juliesiina","evo"],"tornnado22"));
 console.log("B state",state,"score",run.score,money(run.score),"vault?",!!run.vault,run.all().map(r=>r.tier+":"+r.pts).join(","),"pct",percentile(run.score));
-({run,state}=play(["brawlhalla","detroitdweller",null,"bald","asdf","greedy_t","tts","greedy"],"juliesiina"));
+({run,state}=play(["brawlhalla","detroitdweller",null,"bald","asdf","greedy_t","tts","greedy","juliesiina","evo"],"juliesiina"));
 console.log("C state",state,"score",run.score,run.all().map(r=>r.pts).join(","));

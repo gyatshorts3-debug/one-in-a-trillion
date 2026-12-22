@@ -1,14 +1,15 @@
 import {buildIndex,judge,TIER_PTS} from "./match.js";
 
 export const ROUND_SECONDS=35;
-export const MAX_POINTS=800;
+export let MAX_POINTS=800;
+export function setRounds(n){MAX_POINTS=n*100}
 export const TOP_WORTH=34;
 export const worthOf=pts=>pts/MAX_POINTS*TOP_WORTH;
 export const money=pts=>"$"+worthOf(pts).toFixed(worthOf(pts)>=10?1:2)+"T";
 
 export class Run{
   constructor(bank){
-    this.bank=bank;
+    this.bank=bank;setRounds(bank.questions.length);
     this.rounds=bank.questions.map(q=>({q,idx:buildIndex(q),answer:null,typed:null,tier:-1,pts:0,status:"open",tries:[]}));
     this.vault=null;
     this.i=0;
@@ -43,6 +44,8 @@ export class Run{
 }
 
 // joke curve: "richer than X% of chat"
-export function percentile(pts){ const z=(pts-260)/120; return Math.max(1,Math.min(99,Math.round(100/(1+Math.exp(-1.7*z))))); }
+export function percentile(pts){ const k=MAX_POINTS/800,z=(pts-260*k)/(120*k); return Math.max(1,Math.min(99,Math.round(100/(1+Math.exp(-1.7*z))))); }
 
 export const LEDGER=[[0,150,"Still streaming from the garage."],[151,250,"Alfred gets paid this week."],[251,350,"The butler gets a raise."],[351,449,"Rich enough to keep larping poor."],[450,9999,"Greedy_T, officially recognized."]];
+
+export function ledger(){const k=MAX_POINTS/800;return LEDGER.map(([a,b,t])=>[Math.round(a*k),b>2000?b:Math.round(b*k),t])}

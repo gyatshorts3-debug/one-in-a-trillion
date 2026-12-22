@@ -1,6 +1,6 @@
 # One in a Trillion
 
-A one-off daily-climb trivia game for LickyT's stream. 8 prompts, 35 seconds each, rarer answers climb higher toward $34 trillion. Static site: Vite + plain JavaScript, no server.
+A one-off daily-climb trivia game for LickyT's stream. 10 prompts, 35 seconds each, rarer answers climb higher toward $34 trillion. Static site: Vite + plain JavaScript, no server.
 
 ## Run it locally
 
