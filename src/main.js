@@ -300,7 +300,7 @@ $("rpSkip").addEventListener("click",()=>{rpTok++;setState("results");moveCam(cu
 /* ---------- easter egg clicks on the world ---------- */
 $("fx").addEventListener("click",e=>{if(performance.now()-dragged<250)return;
   for(const h of world.hits){if(e.clientX>=h.x&&e.clientX<=h.x+h.w&&e.clientY>=h.y&&e.clientY<=h.y+h.h){
-    if(h.id==="door"&&!world.doorBusy){world.doorBusy=true;A.SFX.door();world.doorTarget=1;setTimeout(()=>{A.SFX.door();world.doorTarget=0},4200);setTimeout(()=>world.doorBusy=false,5200)}
+    if(h.id==="door"&&!world.doorBusy){world.doorBusy=true;A.SFX.door();const d0=world.doorDefault||0;world.doorTarget=1-d0;setTimeout(()=>{A.SFX.door();world.doorTarget=d0},4200);setTimeout(()=>world.doorBusy=false,5200)}
     if(h.id==="wren"||h.id==="succ"){const L=SAY[h.id];let s;do{s=L[Math.random()*L.length|0]}while(L.length>1&&world.speech&&world.speech.text===s);world.speech={who:h.id,text:s,until:performance.now()+3200};h.id==="succ"?A.SFX.beep():A.SFX.blip()}
     if(h.id==="cup"&&world.roachX===null){A.SFX.lift();world.roachX=Math.round(world.lw*world.gxf)+77;if(rm)world.cupLift=12}
     if(h.id==="sprinkler"&&!world.sprinklerGone){A.SFX.blip();modal("Let him in?",["NO","NO"],()=>{A.SFX.nope();world.sprinklerGone=true;setTimeout(()=>world.sprinklerGone=false,20000)})}

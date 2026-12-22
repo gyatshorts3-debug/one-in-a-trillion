@@ -1,3 +1,4 @@
+import {streetRow,garageShell,GARAGE,drawSetup,spotSprites,drawSpot} from "./street.js";
 import {SKY_STOPS,makeSkySprites,makeLandmarks,drawSky,roofRow,biasPOI,resetPOI} from "./sky.js";
 import {makeMansion,drawMansion} from "./mansion.js";
 export function spr(w,h,fn){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");fn((a,b,col,ww=1,hh=1)=>{x.fillStyle=col;x.fillRect(a,b,ww,hh)},x);return c}
@@ -89,6 +90,7 @@ const FONT={L:["1..","1..","1..","1..","111"],I:["111",".1.",".1.",".1.","111"],
 export class World{
   constructor(sky,fx,S){
     this.sky=sky;this.g=sky.getContext("2d");this.fx=fx;this.o=fx.getContext("2d");this.S=S;
+    {const q=new URLSearchParams(location.search);this.opt={homes:q.get("homes")||"",garage:q.get("garage")||"",tree:q.get("tree")||""};if(this.opt.garage==="new"){this.doorDefault=1;this.doorLift=1}}
     this.PX=3;this.gxf=.27;this.SC=7.6;this.AN=0.62;this.cam=0;this.parts=[];this.burstParts=[];this.snow=[];this.rate=.22;
     this.hits=[];this.cupLift=0;this.roachX=null;this.sprinklerGone=false;this.alfred=null;this.rmotion=false;this.december=new Date().getMonth()===11;
     this.tierLines=null;this.riseSprite=null;this.speed=0;
@@ -121,8 +123,34 @@ export class World{
     drawSky(this,now);
     const gy=this.ys(0)/PX;this.groundY=gy;
     this.camX+=(this.camXTo-this.camX)*.14;if(Math.abs(this.camXTo-this.camX)<.3)this.camX=this.camXTo;const cx=Math.round(this.camX);
-    {const ry=gy;if(ry-40<lh&&ry>-10){if(!this.roofs||this.roofs.width<lw+60)this.roofs=roofRow(lw);g.drawImage(this.roofs,Math.round(-30-cx*.55),Math.round(ry-this.roofs.height+2))}}
-    if(gy<lh+40){R(0,gy,lw,lh-gy+2,"#1e1a24");R(0,gy,lw,3,"#3b3542");for(let x=0;x<lw;x+=14)R(x,gy+7,7,1,"#8a7a3a");for(let y=gy+14;y<lh;y+=6)R(0,y,lw,1,"#17141c");R(0,gy-2,lw,2,this.december?"#e8f2ff":"#4f8a3a");const gx0=lw*this.gxf-cx;g.drawImage(this.K.tree,Math.round(gx0+112),Math.round(gy-this.K.tree.height));drawMansion(g,this.M,lw-24-cx,gy,now,lw);this.garage(gx0,gy,now)}
+    {const ry=gy;if(ry-50<lh&&ry>-10){const v=this.opt.homes;if(v){if(!this.street||this.streetLw!==lw){this.street=streetRow(lw,v);this.streetLw=lw}g.drawImage(this.street,Math.round(-40-cx*.55),Math.round(ry-this.street.height))}else{if(!this.roofs||this.roofs.width<lw+60)this.roofs=roofRow(lw);g.drawImage(this.roofs,Math.round(-30-cx*.55),Math.round(ry-this.roofs.height+2))}}}
+    if(gy<lh+40){R(0,gy,lw,lh-gy+2,"#1e1a24");R(0,gy,lw,3,"#3b3542");for(let x=0;x<lw;x+=14)R(x,gy+7,7,1,"#8a7a3a");for(let y=gy+14;y<lh;y+=6)R(0,y,lw,1,"#17141c");R(0,gy-2,lw,2,this.december?"#e8f2ff":"#4f8a3a");const gx0=lw*this.gxf-cx;const ng=this.opt.garage==="new",tx=Math.round(gx0+(ng?132:112));if(this.opt.tree){this.SP=this.SP||spotSprites();drawSpot(this.R.bind(this),g,this.SP,this.opt.tree,tx,Math.round(gy),now)}else g.drawImage(this.K.tree,tx,Math.round(gy-this.K.tree.height));drawMansion(g,this.M,lw-24-cx,gy,now,lw);if(ng)this.garage2(gx0,gy,now);else this.garage(gx0,gy,now)}
+  }
+  garage2(gx,gy,now){
+    const R=this.R.bind(this),S=this.S,g=this.g,PX=this.PX;gx=Math.round(gx);gy=Math.round(gy);
+    const snow=!!this.december;if(!this.gShell||this.gSnow!==snow){this.gShell=garageShell(snow);this.gSnow=snow}const sh=this.gShell;g.drawImage(sh,gx-4,gy-sh.height);
+    const dx=gx+12,dw=GARAGE.dw,dh=GARAGE.dh;
+    if(this.doorTarget!==undefined){this.doorLift=(this.doorLift||0)+(this.doorTarget-(this.doorLift||0))*.08;if(Math.abs(this.doorTarget-this.doorLift)<.01)this.doorLift=this.doorTarget}
+    if(this.december)g.drawImage(S.hat,gx+52,gy-sh.height-6);
+    const dl=this.doorLift||0;drawSetup(R,g,S,dx,gy,now,dw,dh);
+    const dhh=Math.round(dh*(1-dl));if(dhh>0){R(dx,gy-dh,dw,dhh,"#a8aeb4");for(let k=0;k<dhh;k+=3)R(dx,gy-dh+k,dw,1,"#8a9096");R(dx,gy-dh+dhh-1,dw,1,"#6a7076");R(dx+dw/2-3,gy-dh+dhh-3,6,1,"#5a6066")}
+    R(dx,gy-dh,dw,2,"#6a5a3a");
+    this.hits.push({id:"door",x:dx*PX,y:(gy-dh)*PX,w:dw*PX,h:dh*PX});
+    // live sign
+    const on=(now/600|0)%2,lx=dx+(dw>>1)-10;R(lx,gy-36,20,7,on?"#e8344e":"#7a1a28");R(lx,gy-36,20,1,on?"#ff7a8a":"#5a1220");this.word("LIVE",lx+2,gy-35,on?"#ffffff":"#d8a0a8");
+    // the sprinkler man's window
+    const wx=gx+67,wy=gy-26;R(wx,wy,10,8,(now/400|0)%3?"#8fd0ff":"#b98cff");R(wx,wy,10,1,"#5b4a3a");R(wx+5,wy,1,8,"#f2ead6");
+    if(!this.sprinklerGone&&(now/3000|0)%3!==0){g.drawImage(S.sprink,wx+1,wy+1)}
+    this.hits.push({id:"sprinkler",x:(wx-2)*PX,y:(wy-2)*PX,w:14*PX,h:12*PX});
+    // desk + cup + roach outside
+    const ddx=gx+94;g.drawImage(S.desk,ddx,gy-8);
+    const lift=this.cupLift;if(this.roachX===null){const ph=now%2600,shk=ph<520?Math.round(Math.sin(ph/26)*1.4):0,hop=ph<520&&(ph/130|0)%2?1:0;g.drawImage(S.cup,ddx+5+shk,gy-15-lift-hop)}else{g.drawImage(S.cup,ddx+5,gy-15-lift);g.drawImage(S.roach,Math.round(this.roachX),gy-17+((now/80|0)%2))}
+    if(this.roachX===null) this.hits.push({id:"cup",x:(ddx)*PX,y:(gy-20)*PX,w:16*PX,h:16*PX});
+    const rb=(now/450|0)%2, blink=(now%3200)<160;
+    g.drawImage(blink?S.robinBlink:S.robin[rb],gx-70,gy-24-(rb?1:0));
+    g.drawImage(S.succ[(now/300|0)%4],gx-36,gy-20+((now/700|0)%2));
+    this.tags=[{t:"Robin",x:(gx-62)*PX,y:(gy-26)*PX},{t:"SUPERSUCC3000",x:(gx-29)*PX,y:(gy-24)*PX}];
+    this.hits.push({id:"wren",x:(gx-70)*PX,y:(gy-24)*PX,w:16*PX,h:24*PX},{id:"succ",x:(gx-36)*PX,y:(gy-20)*PX,w:14*PX,h:20*PX});
   }
   garage(gx,gy,now){
     const R=this.R.bind(this),S=this.S,g=this.g,PX=this.PX;gx=Math.round(gx);gy=Math.round(gy);
