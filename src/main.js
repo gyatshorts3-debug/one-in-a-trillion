@@ -18,7 +18,7 @@ const LEVELS=[0,0,1,1,2,2,3,3,3];
 const store={get(k,d){try{const v=localStorage.getItem("oiat_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("oiat_"+k,JSON.stringify(v))}catch(e){}}};
 
 let S,world,bank,run,state="boot",gen=0,audioOn=false;
-let camF=0,camTo=0,camT0=0,camD=1;
+let camF=0,camTo=0,camT0=0,camD=1,riseTy=0,riseOff=0;
 let t0=0,pausedAt=0,lastTick=99,timerLive=false;
 let riseT0=0,riseDur=2600,riseBase=0,riseTarget=0;
 let revealAt=0,shownScore=0,scrEnd=0,freezeUntil=0,maybeIdx=null,maybeText="",alfredDone=false;
@@ -62,7 +62,7 @@ $("enterBtn").addEventListener("click",()=>{startAudio();A.SFX.blip();title()});
 
 /* ---------- title ---------- */
 function title(){
-  setState("title");world.setZoom(5,.2);moveCam(.04*innerHeight/world.SC,1200);world.rate=.22;world.tierLines=null;world.riseSprite=null;
+  setState("title");world.setZoom(5,.2);moveCam(.04*innerHeight/world.SC,1200);world.rate=.07;world.tierLines=null;world.riseSprite=null;
   $("climbNo").textContent="CLIMB #"+(store.get("climbs",0)+1);
   if(audioOn&&(!A.currentSong()||A.isGame())) A.playSong("title");
 }
@@ -78,7 +78,7 @@ const CHATTERS=[["detroitdweller","#ff7f50"],["lgi8lgi6","#9acd32"],["mrsupersuc
 const CHAT=["greedy","WW","LL","buy rayman","where's the youtube video","is the wiki real","he's late again","alfred bring snacks","prop garage confirmed","click the 10 subs button","succ is an android","token when","45 homes and still larping","start climbing already","greedy_t","one in a trillion or bust","let the sprinkler man in","lift the cup","its a prop","W climb incoming"];
 let chatT=0;function chatLine(){const box=$("cMsgs");if(!box)return;const [n,c]=CHATTERS[Math.random()*CHATTERS.length|0];const d=document.createElement("div");d.innerHTML=`<b style="color:${c}">${n}</b>: ${CHAT[Math.random()*CHAT.length|0]}`;box.appendChild(d);while(box.children.length>12)box.firstChild.remove()}
 for(let i=0;i<7;i++)chatLine();(function loop(){if(body.dataset.s==="title")chatLine();chatT=setTimeout(loop,900+Math.random()*1800)})();
-$("rainBtn").addEventListener("click",()=>{startAudio();A.SFX.rain();const W=innerWidth;for(let i=0;i<6;i++)setTimeout(()=>world.burst(Math.random()*W,innerHeight*(.1+Math.random()*.35),50,Math.random()<.6),i*140);world.rate=3;setTimeout(()=>world.rate=.22,2500);const b=$("rainBtn");b.disabled=true;setTimeout(()=>b.disabled=false,2600)});
+$("rainBtn").addEventListener("click",()=>{startAudio();A.SFX.rain();const W=innerWidth;for(let i=0;i<6;i++)setTimeout(()=>world.burst(Math.random()*W,innerHeight*(.1+Math.random()*.35),50,Math.random()<.6),i*140);world.rate=2;setTimeout(()=>world.rate=.07,2500);const b=$("rainBtn");b.disabled=true;setTimeout(()=>b.disabled=false,2600)});
 
 function newRun(){
   world.setZoom(3,.27);flash();
@@ -130,38 +130,30 @@ $("f").addEventListener("submit",e=>{e.preventDefault();if(state!=="prompt"||bod
 });
 function acceptMaybe(){const i=maybeIdx,txt=maybeText;hideToast();A.SFX.blip();run.confirm(i,txt);hit(txt)}
 
-const RISE_MS=[2100,2300,2700,3300,4000,5600];
+const RISE_MS=[1500,1900,2900,4100,5600,7800];
 let rs=null;
 function hit(typed){
   timerLive=false;const r=run.cur;const t=TIERS[r.tier];
   riseBase=(run.score-r.pts)*ALT;riseTarget=run.score*ALT;
   riseDur=rm?10:RISE_MS[r.tier];
-  const mult=r.vault?2:1;
-  world.tierLines=TIERS.map((x,i)=>({...x,i,a:riseBase+x.p*mult*ALT,passed:false,flash:0})).filter(x=>x.k!=="tc");
-  const cap=$("cap");cap.innerHTML=`<span>“${esc(r.answer[0]).toUpperCase()}”</span>`;
-  world.riseSprite={img:S.pc,y:innerHeight,spin:.55,col:t.c};
-  const s0=riseBase-.25*innerHeight/world.SC;
-  rs={final:r.tier,top:r.tier===5,stalled:false,popped:false,lastF:0,fr:Math.min(.97,(riseBase+(85*mult+6)*ALT-s0)/(riseTarget-s0))};
+  const mult=r.vault?2:1,H=innerHeight;
+  riseTy=H*.15+80;riseOff=(H*world.AN-riseTy)/world.SC;
+  world.tierLines=TIERS.map((x,i)=>({...x,i,a:riseBase+x.p*mult*ALT+riseOff,passed:false,flash:0})).filter(x=>x.k!=="tc");
+  const cap=$("cap");cap.innerHTML=`<span>“${esc(r.answer[0]).toUpperCase()}”</span>`;cap.style.top=(riseTy+110)+"px";
+  world.riseSprite={img:S.pc,y:riseTy,ang:0,alpha:0,col:t.c};
+  rs={final:r.tier,turns:2+r.tier,popped:false};
   setState("rise");riseT0=performance.now();world.cam=riseBase;camD=0;A.SFX.whoosh();
 }
-function riseCurve(p){
-  if(!rs.top) return 1-Math.pow(1-p,4);
-  const fr=rs.fr;
-  if(p<.5) return fr*(1-Math.pow(1-p/.5,3));
-  if(p<.76) return fr+Math.sin((p-.5)*60)*.004;
-  const q=(p-.76)/.24,c=1.9;return fr+(1-fr)*(1+(c+1)*Math.pow(q-1,3)+c*Math.pow(q-1,2));
-}
+const riseEase=p=>(1-Math.cos(Math.PI*p))/2;
 function riseTick(now){
-  const H=innerHeight,SC=world.SC,p=rm?1:Math.min(1,(now-riseT0)/riseDur),f=riseCurve(p);
-  const s0=riseBase-.25*H/SC,ca=s0+(riseTarget-s0)*f;world.cam=Math.max(riseBase,ca-.2*H/SC);
-  world.speed=rs.popped?0:Math.max(0,f-rs.lastF);rs.lastF=f;
-  const y=H*world.AN-(ca-world.cam)*SC;$("cap").style.top=(y+70)+"px";
-  const rsp=world.riseSprite;if(rsp){rsp.y=y+70;rsp.spin=Math.max(.06,.6*(1-f))}
-  for(const l of world.tierLines||[]){if(!l.passed&&ca>=l.a-0.5){l.passed=true;l.flash=now;if(rsp)rsp.img=S[l.k];A.SFX.pass(l.i);if(l.i>=3)shake(false)}}
-  if(rs.top&&!rs.stalled&&p>=.5){rs.stalled=true;A.SFX.stall()}
-  if(p>=1&&!rs.popped){rs.popped=true;world.speed=0;if(rsp){rsp.img=S[TIERS[rs.final].k];rsp.pop=now}A.SFX.pop();
-    if(rs.final>=3){flash();}
-    later(rm?0:(rs.final===5?150:420),reveal)}
+  const el=now-riseT0,p=rm?1:Math.min(1,el/riseDur),f=riseEase(p);
+  world.cam=riseBase+(riseTarget-riseBase)*f;
+  world.climb=rs.popped?0:Math.sin(Math.PI*p)*(.45+.55*rs.final/5);
+  const rsp=world.riseSprite;
+  if(rsp){rsp.alpha=Math.min(1,el/220);rsp.ang=rs.turns*2*Math.PI*(1-Math.pow(1-p,2))}
+  for(const l of world.tierLines||[]){if(!l.passed&&world.cam+riseOff>=l.a-0.5){l.passed=true;l.flash=now;if(rsp)rsp.img=S[l.k];A.SFX.pass(l.i)}}
+  if(p>=1&&!rs.popped){rs.popped=true;world.climb=0;if(rsp){rsp.img=S[TIERS[rs.final].k];rsp.ang=0;rsp.pop=now}A.SFX.pop();
+    later(rm?0:380,reveal)}
 }
 function timeout(){
   timerLive=false;run.timeUp();A.SFX.timesup();
@@ -175,7 +167,7 @@ function stamp(){const rt=$("rt");rt.classList.remove("stamp");void rt.offsetWid
 function reveal(){
   const r=run.cur,t=TIERS[r.tier],now=performance.now();
   world.tierLines=null;world.riseSprite=null;
-  setState("reveal");moveCam(riseTarget,700);const rv=$("reveal");rv.classList.remove("go");void rv.offsetWidth;rv.classList.add("go");$("next").classList.remove("go");void $("next").offsetWidth;$("next").classList.add("go");roll(run.score-r.pts,run.score);
+  setState("reveal");world.cam=riseTarget;camD=0;const rv=$("reveal");rv.classList.remove("go");void rv.offsetWidth;rv.classList.add("go");$("next").classList.remove("go");void $("next").offsetWidth;$("next").classList.add("go");roll(run.score-r.pts,run.score);
   $("rimg").src=S.url[t.k];const rt=$("rt");rt.textContent=t.n;rt.style.color=t.c;stamp();
   const typedNorm=String(r.typed).toLowerCase().trim(),canon=r.answer[0];
   $("ra").innerHTML=typedNorm!==canon.toLowerCase()?`“${esc(r.typed)}” → <b>“${esc(canon)}”</b>`:`“${esc(canon)}”`;
@@ -184,14 +176,14 @@ function reveal(){
   const flavor=t.f[Math.floor(Math.random()*t.f.length)];
   $("rf").innerHTML=esc(flavor)+(r.answer[4]?`<em>${esc(r.answer[4])}</em>`:"");
   if(r.tier===5){
-    freezeUntil=rm?0:now+420;flash();shake(true);A.SFX.oiatmoment();world.rate=5;
+    freezeUntil=rm?0:now+420;flash();shake(true);A.SFX.oiatmoment();world.rate=.6;
     later(450,()=>world.burst(innerWidth/2,innerHeight*.32,90,true));
   } else {
     A.SFX[["t_pocket","t_tech","t_allow","t_butler","t_prop"][r.tier]]();
     later(r.tier===4?1200:600,()=>A.SFX.count());
     if(r.tier>=3) shake(r.tier===4);
     if(r.tier>=2) later(200,()=>world.burst(innerWidth/2,innerHeight*.3,r.tier*10,false));
-    world.rate=[.6,.6,1.2,2,3][r.tier];
+    world.rate=[.05,.05,.1,.16,.24][r.tier];
   }
   gags(r);
   if(r.vault&&r.tier!==5){later(2200,()=>{if(state!=="reveal")return;$("rimg").src=S.url.vault;$("rf").innerHTML="Alfred closes the vault door on him. Try again tomorrow.";A.SFX.vaultClose();shake(false)})}
@@ -207,7 +199,7 @@ function gags(r){
 $("next").addEventListener("click",()=>{if(state!=="reveal"||performance.now()-revealAt<350)return;A.SFX.cont();
   const wasTop=run.cur&&run.cur.tier===5;
   const nxt=run.next();
-  world.rate=.22;
+  world.rate=.04;
   if(nxt==="end"){results();return}
   if(wasTop||!A.isGame()) A.continueBack();
   if(nxt==="vault"){vaultIntro();return}
@@ -220,7 +212,7 @@ function vaultIntro(){
 
 /* ---------- results ---------- */
 function results(){
-  setState("results");body.classList.remove("vault");A.playSong("victory");world.rate=.5;
+  setState("results");body.classList.remove("vault");A.playSong("victory");world.rate=.18;
   const sc=run.score,rs=run.all();
   moveCam(sc*ALT,1500);
   $("rhNo").textContent=`CLIMB #${store.get("climbs",1)} COMPLETE`;
@@ -322,7 +314,7 @@ function frame(now){
     if(left<=0&&!pausedAt){timeout()}
   }
   if(state==="rise"&&rs) riseTick(now);
-  else world.speed=0;
+  else world.climb=0;
   if(rollS&&(state==="reveal"||state==="rise")){const q=Math.min(1,(now-rollS.t0)/rollS.d),e=1-Math.pow(1-q,3),v=rollS.a+(rollS.b-rollS.a)*e;$("sc").textContent=Math.round(v);$("nw").textContent=money(v);if(q>=1){rollS=null;bump()}}
   else if(state==="rise"&&run&&run.cur)$("sc").textContent=run.score-run.cur.pts;
   world.draw(now,{state});world.partsTick(now,state);world.drawFx(now,{state});

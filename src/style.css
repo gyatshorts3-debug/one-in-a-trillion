@@ -199,7 +199,8 @@ h4 span{color:#4c6a5c}
 @keyframes glit{0%{opacity:0;transform:skewX(20deg)}10%{opacity:1;transform:skewX(-15deg)}20%{transform:skewX(8deg) translateX(10px)}30%{transform:none}80%{opacity:1}90%{opacity:.4;transform:skewX(-20deg)}100%{opacity:0}}
 
 /* animation pass */
-#reveal.go #rimg{animation:ipop .55s cubic-bezier(.2,1.8,.4,1) both,bob 1.6s ease-in-out .6s infinite}
+#reveal.go #rimg{animation:bob 1.6s ease-in-out .5s infinite}
+#reveal.go{animation:fadein .3s ease both}
 @keyframes ipop{0%{transform:scale(0) rotate(-200deg)}100%{transform:none}}
 #reveal.go #rt{animation:stamp .5s cubic-bezier(.2,1.6,.4,1) .12s both}
 #reveal.go #ra{animation:slideup .4s cubic-bezier(.2,1.4,.4,1) .4s both}
