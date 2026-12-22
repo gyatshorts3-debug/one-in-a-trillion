@@ -59,17 +59,49 @@ function blimp(){const W=72,H=28;return paint(W,H,P=>{const ramp=["#5a606e","#7d
 function satellite(){const mk=gl=>paint(30,13,P=>{for(const ox of [0,20]){P(ox,3,"#1d3a70",10,7);for(let i=0;i<5;i++)for(let j=0;j<3;j++)P(ox+1+i*2-(i>0?0:0),4+j*2,gl&&i===(ox?1:3)&&j===1?"#e8f6ff":"#3a6ac0",1,1);P(ox,3,"#7d8494",10,1);P(ox,9,"#4a5266",10,1)}
   P(10,6,"#9aa0a6",10,1);P(11,3,"#e8b830",8,7);P(11,3,"#ffd860",8,2);P(11,8,"#b88a18",8,2);P(13,0,"#c9ced6",1,3);P(12,0,"#c9ced6",3,1);P(14,10,"#e8344e",1,2)});return [mk(0),mk(1)]}
 function weatherBalloon(){const c=cv(16,34),g=c.getContext("2d");g.drawImage(sphere(7,["#9aa3b0","#c4cbd6","#e6eaf0","#ffffff"]),0,0);g.fillStyle="#c9ced6";g.fillRect(7,15,1,12);g.fillStyle="#f0a030";g.fillRect(4,27,8,6);g.fillStyle="#b87a18";g.fillRect(4,32,8,1);g.fillStyle="#3a3f4a";g.fillRect(6,29,4,2);return c}
-function station(){return paint(96,40,P=>{
-  for(const ox of [0,74])for(let i=0;i<2;i++){P(ox,6+i*16,"#1d3a70",22,12);for(let a=0;a<10;a++)for(let b=0;b<5;b++)P(ox+1+a*2,7+i*16+b*2,"#3a6ac0",1,1);P(ox,6+i*16,"#9aa0a6",22,1)}
-  P(22,18,"#9aa0a6",52,3);const mod=(x,y,w,h)=>{const ramp=["#6b7180","#9aa0ac","#c4c9d2","#e8ebf0"];for(let j=0;j<h;j++){const l=1-Math.abs(j-h*.35)/h*1.6;for(let i=0;i<w;i++)P(x+i,y+j,ramp[dq(l,4,x+i,y+j)])}};
-  mod(30,12,36,14);mod(42,4,12,9);mod(42,26,12,9);P(30,16,"#3a3f4a",36,1);for(let i=0;i<6;i++)P(33+i*5,19,"#ffe9a0",2,2);
-  text(P,"LICKY",37,13,"#c0283e");P(47,0,"#c9ced6",1,4);P(46,0,"#e8344e",3,1)})}
+function station(){return paint(120,46,P=>{const cy=23;
+  // truss with cross bracing
+  P(10,cy-1,"#6b7180",100,3);P(10,cy-1,"#9aa0ac",100,1);for(let x=12;x<108;x+=4){P(x,cy-2,"#8a909c",1,5)}for(let x=12;x<108;x+=4){P(x+1,cy-1,"#4a5060");P(x+2,cy+1,"#4a5060")}
+  // solar wings: 4 panels each side, framed cells with a glint
+  const wing=(x,y)=>{P(x-1,y-1,"#2a2f3a",24,15);P(x,y,"#14305e",22,13);for(let i=0;i<11;i++)for(let j=0;j<6;j++){const gl=(i+j)%7===0;P(x+i*2,y+j*2,gl?"#7ab8ff":(i+j)%2?"#2a5aa8":"#2450a0",1,1)}P(x,y,"#3a70c8",22,1);P(x+10,y,"#5a6070",2,13)};
+  for(const wx of [2,96])for(const wy of [3,cy+5])wing(wx,wy);P(12,10,"#8a909c",1,cy-10);P(12,cy+2,"#8a909c",1,6);P(107,10,"#8a909c",1,cy-10);P(107,cy+2,"#8a909c",1,6);
+  // modules: shaded cylinders with round caps
+  const ramp=["#4a5060","#6b7180","#9aa0ac","#c4c9d2","#e8ebf0","#ffffff"];
+  const cyl=(x,y,w,h)=>{for(let j=0;j<h;j++){const l=1-Math.abs(j-h*.32)/h*1.7;for(let i=0;i<w;i++){const cap=Math.min(i,w-1-i);if(cap<2&&(j===0||j===h-1))continue;const ll=l-(cap<2?.15:0);P(x+i,y+j,ramp[dq(ll,6,x+i,y+j)])}}for(let i=4;i<w-3;i+=7)P(x+i,y,"#6b7180",1,h)};
+  cyl(36,cy-8,48,16);cyl(52,cy-18,14,11);cyl(52,cy+7,14,11);cyl(28,cy-5,9,10);cyl(83,cy-4,8,8);
+  // windows + name
+  for(let i=0;i<5;i++)P(40+i*4,cy+3,"#ffe28a",2,2);P(40,cy+3,"#fff4c4",1,1);
+  P(58,cy-6,"#1a1a24",textW("LICKY")+4,7);text(P,"LICKY",60,cy-5,"#ff4a5e");
+  // radiators
+  for(let k=0;k<3;k++){P(70+k*3,cy-24+k*0,"#e8ebf0",2,6)}P(68,cy-18,"#9aa0ac",10,1);
+  // antenna
+  P(58,0,"#c9ced6",1,6);P(56,4,"#9aa0ac",5,1);P(57,0,"#e8344e",3,1)})}
 function moonSprite(){const r=76,cr=[[-30,-22,13],[24,-40,9],[18,22,17],[-44,30,10],[48,12,7],[-8,-58,7],[-56,-6,9],[42,44,8],[0,4,6],[-20,52,6]];
   const ramp=["#3a3a4a","#5a5a6c","#7c7c8e","#a2a2b2","#c8c8d4","#ececf4"];
   return sphere(r,ramp,{amb:.06,tex:(nx,ny,nz,x,y,l)=>{for(const [cx,cy,cr2] of cr){const d=Math.hypot(x-cx,y-cy);if(d<cr2){const inner=d<cr2-2;return {mul:inner?.62:(x-cx+y-cy<0?.55:1.25)}}}return {add:(fbm(x*.08,y*.08,9,3)-.5)*.22}}})}
 function flag(){return paint(16,22,P=>{P(1,0,"#d8dce4",1,22);P(2,1,"#d9364a",13,9);P(2,1,"#ff5a6e",13,2);P(2,9,"#a01e32",13,1);text(P,"L",7,3,"#ffffff")})}
-function moonBase(){return paint(46,16,P=>{const dome=(cx,r)=>{for(let y=-r;y<=0;y++)for(let x=-r;x<=r;x++)if(Math.hypot(x,y)<=r){const l=.3+(-x-y)/(r*2.2);P(cx+x,14+y,["#8a95a8","#b4c0d4","#dce6f4","#ffffff"][dq(l,4,cx+x,14+y)])}};
-  dome(10,8);dome(26,6);dome(38,5);P(0,14,"#6b6b7c",46,2);P(16,9,"#c9ced6",4,2);P(30,10,"#c9ced6",4,2);P(9,4,"#ffe9a0",2,2);P(25,8,"#ffe9a0",2,2);P(26,1,"#c9ced6",1,7);P(25,1,"#e8344e",3,1)})}
+// moon with the base built into its top edge, so the domes sit on the curve
+function moonWithBase(moon){const r=76,top=30,W=moon.width,H=moon.height+top;return paint(W,H,(P,ctx)=>{ctx.drawImage(moon,0,top);const cx=(W-1)/2,cy=top+(moon.height-1)/2;
+  const surf=x=>Math.round(cy-Math.sqrt(Math.max(0,r*r-(x-cx)*(x-cx))));
+  const glass=["#4a5a7a","#6a7ea0","#8ea4c4","#b8cce4","#e2eefc","#ffffff"];
+  const dirt=["#7c7c8e","#a2a2b2","#c8c8d4"];
+  const dome=(dx,rr)=>{const bx=Math.round(cx+dx),y0=surf(bx)+2;
+    for(let x=-rr-2;x<=rr+2;x++){const sx=bx+x,sy=surf(sx);for(let y=y0-1;y<=sy+1;y++)if(y>=sy-1||y>=y0-1)P(sx,y,dirt[dq(.75-(y-(y0-1))*.12,3,sx,y)])}
+    P(bx-rr-1,y0-1,"#d0d6e0",rr*2+3,1);
+    for(let y=-rr;y<-1;y++)for(let x=-rr;x<=rr;x++){const d=Math.hypot(x,y+1);if(d>rr)continue;const edge=d>rr-1;let l=.45+(-x*.5-y*.75)/(rr*1.6);if((-y)%4===0)l-=.2;if(Math.abs(x)%6===0&&!edge)l-=.12;P(bx+x,y0+y,edge?"#3a4258":glass[dq(l,6,bx+x,y0+y)])}
+    return {bx,y0}};
+  const m=dome(-2,13),s=dome(22,8);
+  for(let x=m.bx+12;x<s.bx-7;x++){const y=m.y0-6;P(x,y,"#e8ebf0");P(x,y+1,"#c4c9d2");P(x,y+2,"#9aa0ac");P(x,y+3,"#6b7180")}
+  for(let i=0;i<4;i++)P(m.bx-9+i*4,m.y0-6,"#ffe28a",2,2);P(m.bx+7,m.y0-7,"#2a2f3a",3,6);P(m.bx+7,m.y0-7,"#4a5266",3,1);P(s.bx-2,s.y0-5,"#ffe28a",2,2);
+  // antenna dish
+  const ax=Math.round(cx+38),ay=surf(ax);P(ax,ay-11,"#9aa0ac",1,12);P(ax-1,ay,"#6b7180",3,1);
+  {const D=["      aa","    aab ","   ab   ","  ab  c ","  ab c  "," ab c   "," abc    "," ab     ","  b     "];D.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!==" ")P(ax-3+x,ay-19+y,{a:"#e8ebf0",b:"#7a808e",c:"#c4c9d2"}[ch])}));P(ax-1,ay-10,"#9aa0ac",1,10);P(ax-3,ay,"#6b7180",5,1);P(ax+3,ay-17,"#e8344e")}
+  // solar panel on a stand
+  const px=Math.round(cx-24),py=surf(px);P(px+4,py-6,"#6b7180",1,7);P(px-2,py-11,"#2a2f3a",13,6);for(let i=0;i<6;i++)for(let j=0;j<2;j++)P(px-1+i*2,py-10+j*2,(i+j)%4?"#2a5aa8":"#7ab8ff",1,1);P(px-2,py-11,"#4a5266",13,1);
+  // flag on the left rim
+  const fx=Math.round(cx-36),fy=surf(fx);P(fx,fy-25,"#d8dce4",1,27);P(fx+1,fy-24,"#d9364a",13,9);P(fx+1,fy-24,"#ff5a6e",13,2);P(fx+1,fy-16,"#a01e32",13,1);text(P,"L",fx+6,fy-22,"#ffffff");
+  // footprints / rover tracks
+  for(let x=-14;x<12;x+=3){const sx=Math.round(cx+x+30),sy=surf(sx)+3;P(sx,sy,"#5a5a6c")}})}
 function marsSprite(){return sphere(30,["#4a160c","#7a2614","#a8401e","#d0602c","#f08a4a"],{tex:(nx,ny,nz,x,y)=>{if(ny<-.82)return {ramp:["#8a8f98","#c9ced6","#ffffff"]};return {add:(fbm(x*.12,y*.12,21,3)-.5)*.5}}})}
 function jupiterSprite(){const bands=[["#6b4a32","#8a6444","#b08a64","#d4b088"],["#8a5a3a","#b07a4e","#d49a68","#f0c08a"],["#a89880","#c8b8a0","#e8dcc4","#fff4e0"],["#6a3a24","#8a4e30","#b06a40","#d08a58"]];
   return sphere(64,bands[2],{amb:.1,tex:(nx,ny,nz,x,y)=>{const sx=Math.atan2(nx,nz);const w=Math.sin(sx*3+ny*9)*.04;const lat=ny+w+(fbm(sx*4,ny*14,31,2)-.5)*.08;
@@ -145,7 +177,7 @@ function earthCap(lw,rm=1.25){const R=lw*rm,h=150,w=lw;return paint(w,h,P=>{cons
 export function makeSkySprites(S){
   const K={lazy:{}};
   K.bird=birds();K.goose=geese();K.tree=kiteTree();K.plane=plane();K.bag=bagBalloon();K.carpet=carpet();K.jet=jet();K.storm=stormCloud();K.bolt=bolt();
-  K.sun=setSun();K.sunGlow=sunGlow();K.blimp=blimp();K.sat=satellite();K.wballoon=weatherBalloon();K.station=station();K.flag=flag();K.base=moonBase();
+  K.sun=setSun();K.sunGlow=sunGlow();K.blimp=blimp();K.sat=satellite();K.wballoon=weatherBalloon();K.station=station();K.flag=flag();
   K.asteroid=asteroids();K.kite=kite();K.party=partyBalloons();K.heli=helicopter();K.roach=spaceRoach();K.wreck=wreckSprite();K.comet=comet();K.succ=S.succ;K.alfred=S.alfred;K.coin=S.pc;K.bar=S.pg;K.bill=S.al;K.billF=flipX(S.al);
   const cl=[["#b8c8e0","#d4e0f0","#eaf1fa","#ffffff"],["#e0a080","#f0b890","#ffd0a8","#ffe6cc"],["#a06090","#c07aa0","#e09ab8","#f8c0d0"]];
   K.cloud=[0,1,2].map(t=>[0,1,2,3,4].map(i=>cloudSprite(34+i*14,14+i*3,100+i+t*10,cl[t])));K.bigCloud=[0,1,2].map(i=>cloudSprite(150,40,300+i,cl[0]));
@@ -241,7 +273,7 @@ export function drawSky(w,now){
       case "sat":at(K.sat[(now/700+m.v|0)%2],x+Math.round(Math.sin(t*.3+ph)*6),y);break;
       case "station":{at(K.station,x,y);if((now/500|0)%2){g.fillStyle="#ff5a6e";g.fillRect(Math.round(x),Math.round(y-20),1,1)}break}
       case "comet":{const dx=((t*40+m.a*5)%(lw+160))-80;at(K.comet[(now/200|0)%2],dx,y);break}
-      case "moon":{at(K.moon,x,y);at(K.flag,x-14,y-84);at(K.base,x+34,y-62);break}
+      case "moon":{K.moonC=K.moonC||moonWithBase(K.moon);at(K.moonC,x,y-15);if((now/600|0)%2)g.fillRect(0,0,0,0);break}
       case "mars":at(K.mars,x,y);break;
       case "jupiter":at(K.jupiter,x,y);break;
       case "saturn":at(K.saturn,x,y);break;
