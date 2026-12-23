@@ -251,3 +251,25 @@ body.road #cChat,body.road #rainBtn,body.road #bait,body.road #roadHint{opacity:
 body.road #title h1,body.road #title h2,body.road #title .tsub,body.road #title .saint{opacity:0!important;animation:none!important}
 
 #rainBtn,#bait{display:none!important}
+
+/* location title cards */
+#zone{position:fixed;left:50%;top:66%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;text-align:center;opacity:0;white-space:nowrap}
+#zone .zr{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}
+#zone .zr i{display:block;height:4px;width:220px;background:linear-gradient(90deg,transparent,#ffd25a);transform:scaleX(0);transform-origin:right}
+#zone .zr i:last-child{background:linear-gradient(270deg,transparent,#ffd25a);transform-origin:left}
+#zone .zr b{display:block;width:9px;height:9px;background:#ffd25a;transform:rotate(45deg);box-shadow:0 0 0 2px #3a2a08}
+#zone .zn{font-weight:700;font-size:clamp(30px,4.2vw,62px);letter-spacing:.14em;color:#fff;line-height:1;
+  text-shadow:3px 0 0 #0b1030,-3px 0 0 #0b1030,0 3px 0 #0b1030,0 -3px 0 #0b1030,3px 3px 0 #0b1030,-3px 3px 0 #0b1030,3px -3px 0 #0b1030,-3px -3px 0 #0b1030,0 7px 0 rgba(0,0,0,.35);
+  clip-path:inset(0 100% 0 0)}
+#zone .zs{margin-top:12px;font-size:19px;font-weight:600;letter-spacing:.06em;color:#e8edf7;text-shadow:2px 0 0 #0b1030,-2px 0 0 #0b1030,0 2px 0 #0b1030,0 -2px 0 #0b1030}
+#zone.on{animation:zIn 1.5s linear forwards}
+#zone.on .zr i{animation:zRule 1.5s cubic-bezier(.2,.8,.2,1) forwards}
+#zone.on .zn{animation:zName 1.5s steps(14,end) forwards}
+#zone.on .zs{animation:zSub 1.5s ease-out forwards}
+@keyframes zIn{0%{opacity:0}6%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@keyframes zRule{0%{transform:scaleX(0)}30%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@keyframes zName{0%{clip-path:inset(0 100% 0 0)}28%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 0 0 0)}}
+@keyframes zSub{0%,22%{opacity:0;transform:translateY(6px)}40%{opacity:1;transform:none}100%{opacity:1;transform:none}}
+body.rm #zone.on .zn{animation:none;clip-path:none}
+body.rm #zone.on .zr i{animation:none;transform:scaleX(1)}
+body.rm #zone.on .zs{animation:none}

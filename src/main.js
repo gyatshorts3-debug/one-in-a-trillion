@@ -9,6 +9,7 @@ import {loadBank} from "./bankload.js";
 import {Run,money,worthOf,percentile,ledger,ROUND_SECONDS,MAX_POINTS} from "./engine.js";
 import {makeSprites,TIERS,World} from "./art.js";
 import * as A from "./audio.js";
+import {zoneTick,resetZones} from "./zones.js";
 
 const $=id=>document.getElementById(id);
 const body=document.body;
@@ -76,7 +77,7 @@ $("enterBtn").addEventListener("click",()=>{startAudio();A.SFX.blip();title()});
 /* ---------- title ---------- */
 let titleAlt=false;
 function title(){
-  setState("title");titleAlt=false;world.setZoom(5,.2);moveCam(.04*innerHeight/world.SC,1200);world.rate=0;world.parts=[];world.tierLines=null;world.riseSprite=null;
+  resetZones();setState("title");titleAlt=false;world.setZoom(5,.2);moveCam(.04*innerHeight/world.SC,1200);world.rate=0;world.parts=[];world.tierLines=null;world.riseSprite=null;
   $("climbNo").textContent="CLIMB #"+(store.get("climbs",0)+1);
   if(audioOn&&(!A.currentSong()||A.isGame())) A.playSong("title");
 }
@@ -96,7 +97,7 @@ $("rainBtn").addEventListener("click",()=>{startAudio();A.SFX.rain();const W=inn
 
 function newRun(){
   world.setZoom(3,.27);world.resetPOI();flash();
-  run=new Run(bank);alfredDone=false;shownScore=0;$("sc").textContent="0";$("nw").textContent=money(0);
+  resetZones();run=new Run(bank);alfredDone=false;shownScore=0;$("sc").textContent="0";$("nw").textContent=money(0);
   store.set("climbs",store.get("climbs",0)+1);
   body.classList.remove("vault");
   A.resetClimb();A.playSong("game");
@@ -353,6 +354,7 @@ function frame(now){
   }
   if(state==="title"){const m=roadMax();if(!titleAlt&&world.camX>m*.7)titleAlt=true;else if(titleAlt&&world.camX<m*.45)titleAlt=false;A.titleMix(titleAlt)}else if(run&&state!=="results"&&state!=="replay"&&state!=="rise")A.setAltitude(Math.min(world.cam,curAlt()));
   if(state==="rise"&&rs) riseTick(now);
+  if((state==="rise"||state==="reveal")&&run) zoneTick(world,now);
   else {world.climb=0;world.climbV=0}
   if(rollS&&(state==="reveal"||state==="rise")){const q=Math.min(1,(now-rollS.t0)/rollS.d),e=1-Math.pow(1-q,3),v=rollS.a+(rollS.b-rollS.a)*e;$("sc").textContent=Math.round(v);$("nw").textContent=money(v);if(q>=1){rollS=null;bump()}}
   else if(state==="rise"&&run&&run.cur)$("sc").textContent=run.score-run.cur.pts;
