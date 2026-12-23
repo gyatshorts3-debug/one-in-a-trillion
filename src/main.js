@@ -9,7 +9,7 @@ import {loadBank} from "./bankload.js";
 import {Run,money,worthOf,percentile,ledger,ROUND_SECONDS,MAX_POINTS} from "./engine.js";
 import {makeSprites,TIERS,World} from "./art.js";
 import * as A from "./audio.js";
-import {zoneTick,resetZones} from "./zones.js";
+import {zoneTick,resetZones,planZones,skipZones} from "./zones.js";
 
 const $=id=>document.getElementById(id);
 const body=document.body;
@@ -157,7 +157,7 @@ function hit(typed){
   const cap=$("cap");cap.innerHTML=`<span>“${esc(r.answer[0]).toUpperCase()}”</span>`;cap.style.top=(riseTy+110)+"px";
   world.riseSprite={img:S.pc,y:riseTy,x:0,ang:0,alpha:0,col:t.c};
   rs={final:r.tier,v:0,turns:Math.round(riseDur/1000*(1+r.tier*.25))+2,popped:false,skip:null,lastSign:1,landed:false};world.flybys=[];
-  setState("rise");riseT0=performance.now();world.cam=riseBase;camD=0;A.setQuestion(false);A.SFX.whoosh();A.SFX.riseStart(r.tier);A.setRising(true,riseDur+380);
+  setState("rise");riseT0=performance.now();world.cam=riseBase;camD=0;planZones(world,riseBase,riseTarget,rm?0:riseDur,fr=>{let lo=0,hi=1;for(let k=0;k<30;k++){const md=(lo+hi)/2;if(riseEase(md)<fr)lo=md;else hi=md}return lo*riseDur},riseT0);A.setQuestion(false);A.SFX.whoosh();A.SFX.riseStart(r.tier);A.setRising(true,riseDur+380);
 }
 const PEAK=.68;
 const RISE_TAB=(()=>{const n=400,v=[],t=[0];for(let i=0;i<=n;i++){const p=i/n;v.push(p<PEAK?Math.pow(p/PEAK,2.2):.5+.5*Math.cos(Math.PI*(p-PEAK)/(1-PEAK)))}let s=0;for(let i=1;i<=n;i++){s+=(v[i]+v[i-1])/2;t.push(s)}return t.map(x=>x/s)})();
@@ -165,7 +165,7 @@ const riseEase=p=>{const x=Math.max(0,Math.min(1,p))*(RISE_TAB.length-1),i=Math.
 const riseSpeed=p=>p<PEAK?Math.pow(p/PEAK,2.2):.5+.5*Math.cos(Math.PI*(p-PEAK)/(1-PEAK));
 const REEL=["pc","al","bm","pg","ot"];
 function riseProgress(now){const el=now-riseT0,p=rm?1:Math.min(1,el/riseDur);if(!rs.skip)return [p,riseEase(p)];const q=Math.min(1,(now-rs.skip.t)/550),e=1-Math.pow(1-q,3);return [q>=1?1:rs.skip.p+(1-rs.skip.p)*e,rs.skip.f+(1-rs.skip.f)*e]}
-function skipRise(){if(state!=="rise"||!rs||rs.skip||rs.popped||performance.now()-riseT0<500)return;const [p,f]=riseProgress(performance.now());rs.skip={t:performance.now(),p,f};A.SFX.whoosh();A.setRiseLeft(930)}
+function skipRise(){if(state!=="rise"||!rs||rs.skip||rs.popped||performance.now()-riseT0<500)return;const [p,f]=riseProgress(performance.now());rs.skip={t:performance.now(),p,f};skipZones();A.SFX.whoosh();A.setRiseLeft(930)}
 function riseTick(now){
   const el=now-riseT0,[p,f]=riseProgress(now);
   const newCam=riseBase+(riseTarget-riseBase)*f,vel=(newCam-world.cam)*world.SC;world.cam=newCam;
@@ -354,7 +354,7 @@ function frame(now){
   }
   if(state==="title"){const m=roadMax();if(!titleAlt&&world.camX>m*.7)titleAlt=true;else if(titleAlt&&world.camX<m*.45)titleAlt=false;A.titleMix(titleAlt)}else if(run&&state!=="results"&&state!=="replay"&&state!=="rise")A.setAltitude(Math.min(world.cam,curAlt()));
   if(state==="rise"&&rs) riseTick(now);
-  if((state==="rise"||state==="reveal")&&run) zoneTick(world,now);
+  if((state==="rise"||state==="reveal")&&run) zoneTick(now);
   else {world.climb=0;world.climbV=0}
   if(rollS&&(state==="reveal"||state==="rise")){const q=Math.min(1,(now-rollS.t0)/rollS.d),e=1-Math.pow(1-q,3),v=rollS.a+(rollS.b-rollS.a)*e;$("sc").textContent=Math.round(v);$("nw").textContent=money(v);if(q>=1){rollS=null;bump()}}
   else if(state==="rise"&&run&&run.cur)$("sc").textContent=run.score-run.cur.pts;

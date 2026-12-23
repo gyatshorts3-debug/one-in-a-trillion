@@ -252,24 +252,20 @@ body.road #title h1,body.road #title h2,body.road #title .tsub,body.road #title 
 
 #rainBtn,#bait{display:none!important}
 
-/* location title cards */
-#zone{position:fixed;left:50%;top:66%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;text-align:center;opacity:0;white-space:nowrap}
-#zone .zr{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}
-#zone .zr i{display:block;height:4px;width:220px;background:linear-gradient(90deg,transparent,#ffd25a);transform:scaleX(0);transform-origin:right}
-#zone .zr i:last-child{background:linear-gradient(270deg,transparent,#ffd25a);transform-origin:left}
-#zone .zr b{display:block;width:9px;height:9px;background:#ffd25a;transform:rotate(45deg);box-shadow:0 0 0 2px #3a2a08}
-#zone .zn{font-weight:700;font-size:clamp(30px,4.2vw,62px);letter-spacing:.14em;color:#fff;line-height:1;
-  text-shadow:3px 0 0 #0b1030,-3px 0 0 #0b1030,0 3px 0 #0b1030,0 -3px 0 #0b1030,3px 3px 0 #0b1030,-3px 3px 0 #0b1030,3px -3px 0 #0b1030,-3px -3px 0 #0b1030,0 7px 0 rgba(0,0,0,.35);
+/* location title cards: top-left, held while the climb is in that area */
+#zone{position:fixed;left:clamp(16px,2.6vw,48px);top:clamp(96px,11vh,130px);z-index:6;pointer-events:none;text-align:left;opacity:0;white-space:nowrap;
+  padding-left:16px;border-left:4px solid #ffd25a;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
+#zone .zk{font-size:12px;font-weight:700;letter-spacing:.32em;color:#ffd25a;margin-bottom:6px;text-shadow:2px 0 0 #0b1030,-2px 0 0 #0b1030,0 2px 0 #0b1030,0 -2px 0 #0b1030}
+#zone .zn{font-weight:700;font-size:clamp(26px,2.9vw,44px);letter-spacing:.12em;color:#fff;line-height:1;
+  text-shadow:3px 0 0 #0b1030,-3px 0 0 #0b1030,0 3px 0 #0b1030,0 -3px 0 #0b1030,3px 3px 0 #0b1030,-3px 3px 0 #0b1030,3px -3px 0 #0b1030,-3px -3px 0 #0b1030;
   clip-path:inset(0 100% 0 0)}
-#zone .zs{margin-top:12px;font-size:19px;font-weight:600;letter-spacing:.06em;color:#e8edf7;text-shadow:2px 0 0 #0b1030,-2px 0 0 #0b1030,0 2px 0 #0b1030,0 -2px 0 #0b1030}
-#zone.on{animation:zIn 1.5s linear forwards}
-#zone.on .zr i{animation:zRule 1.5s cubic-bezier(.2,.8,.2,1) forwards}
-#zone.on .zn{animation:zName 1.5s steps(14,end) forwards}
-#zone.on .zs{animation:zSub 1.5s ease-out forwards}
-@keyframes zIn{0%{opacity:0}6%{opacity:1}82%{opacity:1}100%{opacity:0}}
-@keyframes zRule{0%{transform:scaleX(0)}30%{transform:scaleX(1)}100%{transform:scaleX(1)}}
-@keyframes zName{0%{clip-path:inset(0 100% 0 0)}28%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 0 0 0)}}
-@keyframes zSub{0%,22%{opacity:0;transform:translateY(6px)}40%{opacity:1;transform:none}100%{opacity:1;transform:none}}
+#zone .zs{margin-top:10px;font-size:17px;font-weight:600;letter-spacing:.04em;color:#e8edf7;opacity:0;text-shadow:2px 0 0 #0b1030,-2px 0 0 #0b1030,0 2px 0 #0b1030,0 -2px 0 #0b1030}
+#zone.on{opacity:1;animation:zIn .2s linear}
+#zone.on .zn{animation:zName .5s steps(12,end) forwards}
+#zone.on .zs{animation:zSub .5s .3s ease-out forwards}
+#zone.out{opacity:0;transform:translateX(-10px);transition:opacity .25s,transform .25s}
+@keyframes zIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes zName{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes zSub{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 body.rm #zone.on .zn{animation:none;clip-path:none}
-body.rm #zone.on .zr i{animation:none;transform:scaleX(1)}
-body.rm #zone.on .zs{animation:none}
+body.rm #zone.on .zs{animation:none;opacity:1}
