@@ -1,3 +1,4 @@
+import {drawSpaceBg} from "./spacebg.js";
 import {streetRow,garageShell,GARAGE,drawSetup,spotSprites,drawSpot,billboard,moneyCloud} from "./street.js";
 import {SKY_STOPS,makeSkySprites,makeLandmarks,drawSky,roofRow,biasPOI,resetPOI} from "./sky.js";
 import {makeMansion,drawMansion} from "./mansion.js";
@@ -115,7 +116,7 @@ export class World{
   draw(now,st){
     const {g,S,lw,lh,PX}=this;const R=this.R.bind(this);this.hits=[];
     for(let r=0;r<lh;r+=2){const d=(this.H*this.AN-r*PX)/this.SC,a=this.cam+(this.cam>300?d*6:d);if(a<-150)break;R(0,r,lw,2,this.skyc(a))}
-    const sa=Math.max(0,Math.min(1,(this.cam-4400)/2800));if(sa>0){for(const s of this.stars){g.globalAlpha=sa*(.5+.5*Math.sin(now/700+s.t));R(s.x*lw,s.y*lh*.9,1,1,"#fff")}g.globalAlpha=1}
+    drawSpaceBg(this,now);
     const sy=this.ys(560,.45)/PX;if(sy>-40&&sy<lh+40){const cx=lw*.8;for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++){const d=Math.hypot(x,y);if(d<=12)R(cx+x,sy+y,1,1,d>10.5?"#e7a52c":(x+y<-6?"#fff3b8":"#ffd25a"))}}
     for(const c of this.clouds){const y=this.ys(c.a,c.p)/PX;if(y<-12||y>lh+8)continue;g.globalAlpha=.95;this.cloud(c.x*lw-c.w/2,y,c.w,"#ffffff","#cfdcef")}g.globalAlpha=1;
     // buy rayman price tag drifting through the clouds
@@ -198,8 +199,16 @@ export class World{
     const lw=this.lw,lh=this.lh;let rate=this.rate;
     if(!this.rmotion){let k=rate*Math.max(0,Math.min(1,1-(this.cam-1800)/1600));while(k>0&&this.parts.length<(this.PX>3?16:45)){if(Math.random()<k)this.parts.push({x:Math.random()*lw,y:-4,vy:.35+Math.random()*.5,vx:(Math.random()-.5)*.25,ph:Math.random()*6});k--}}
     for(const p of this.parts){if(!this.rmotion){p.y+=p.vy;p.x+=p.vx+Math.sin(now/300+p.ph)*.08}const fl=Math.sin(now/160+p.ph),w=fl>0?6:3;this.R(p.x,p.y,w,4,"#1d6b41");this.R(p.x+(w>3?1:0),p.y+1,w>3?4:3,2,"#56e39a");if(w>3)this.R(p.x+2,p.y+1,2,2,"#1d6b41")}
+    // above the clouds the cash floats instead of falling (only after a landing or on results)
+    {const hi=Math.max(0,Math.min(1,(this.cam-2600)/1000));this.floats=this.floats||[];
+     if(!this.rmotion&&hi>0&&rate>=.1&&this.floats.length<22&&Math.random()<rate*hi*.5)this.floats.push({x:Math.random()*lw,y:lh*(.08+Math.random()*.7),vx:(Math.random()-.5)*.16,vy:(Math.random()-.5)*.1,t0:now,ph:Math.random()*6,c:Math.random()<.4});
+     for(const f of this.floats){f.y+=(this.cam-(this.fCam??this.cam))*this.SC*.9/this.PX;if(!this.rmotion){f.x+=f.vx;f.y+=f.vy}const age=(now-f.t0)/7000,al=Math.min(1,age*5,(1-age)*4);if(al<=0)continue;this.g.globalAlpha=al;
+       if(f.c){const fr=((now/220+f.ph)|0)%4,ww=[3,2,1,2][fr];this.R(f.x-(ww>>1),f.y,ww,3,"#e7a52c");if(ww>1)this.R(f.x-(ww>>1),f.y,1,1,"#fff3b8")}
+       else{const fl=Math.sin(now/400+f.ph),w=fl>0?6:4;this.R(f.x,f.y,w,4,"#1d6b41");this.R(f.x+1,f.y+1,w-2,2,"#56e39a");if(w>4)this.R(f.x+2,f.y+1,2,2,"#1d6b41")}}
+     this.g.globalAlpha=1;this.fCam=this.cam;this.floats=this.floats.filter(f=>(now-f.t0)<7000&&f.y>-8&&f.y<lh+8)}
     this.parts=this.parts.filter(p=>p.y<lh+4);if(this.parts.length>600)this.parts.splice(0,this.parts.length-600);
-    if(this.december&&!this.rmotion){if(Math.random()<.18)this.snow.push({x:Math.random()*lw,y:-2,v:.2+Math.random()*.3,ph:Math.random()*6});for(const s of this.snow){s.y+=s.v;s.x+=Math.sin(now/600+s.ph)*.15;this.R(s.x,s.y,1,1,"#ffffff")}this.snow=this.snow.filter(s=>s.y<lh);}
+    const dc=this.cam-(this.lastCam??this.cam);this.lastCam=this.cam;const shiftY=dc*this.SC*.9/this.PX;
+    if(this.december&&!this.rmotion){for(const s of this.snow)s.y+=shiftY;if(Math.random()<.18*Math.max(0,Math.min(1,1-(this.cam-2600)/2000)))this.snow.push({x:Math.random()*lw,y:-2,v:.2+Math.random()*.3,ph:Math.random()*6});for(const s of this.snow){s.y+=s.v;s.x+=Math.sin(now/600+s.ph)*.15;this.R(s.x,s.y,1,1,"#ffffff")}this.snow=this.snow.filter(s=>s.y<lh&&s.y>-4);}
   }
   burst(x,y,n=60,gold=true){if(this.rmotion)n=Math.min(n,14);for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=4+Math.random()*9;this.burstParts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5,r:Math.random()*6,vr:(Math.random()-.5)*.4,life:1,img:gold?(Math.random()<.7?this.S.pc:this.S.ot):this.S.al})}}
   drawFx(now,st){
