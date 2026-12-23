@@ -92,7 +92,7 @@ const FONT={L:["1..","1..","1..","1..","111"],I:["111",".1.",".1.",".1.","111"],
 export class World{
   constructor(sky,fx,S){
     this.sky=sky;this.g=sky.getContext("2d");this.fx=fx;this.o=fx.getContext("2d");this.S=S;
-    {const q=new URLSearchParams(location.search);this.opt={homes:q.get("homes")??"a",garage:q.get("garage")??"new",tree:q.get("tree")??"sprinkler",bg:q.get("bg")??"old"};if(this.opt.garage==="new"){this.doorDefault=0;this.doorLift=0}}
+    {const q=new URLSearchParams(location.search);this.opt={homes:q.get("homes")??"a",garage:q.get("garage")??"new",tree:q.get("tree")??"sprinkler",bg:q.get("bg")??"city"};if(this.opt.garage==="new"){this.doorDefault=0;this.doorLift=0}}
     this.PX=3;this.gxf=.27;this.SC=7.6;this.AN=0.62;this.cam=0;this.parts=[];this.burstParts=[];this.snow=[];this.rate=.22;
     this.hits=[];this.cupLift=0;this.roachX=null;this.sprinklerGone=false;this.alfred=null;this.rmotion=false;this.december=new Date().getMonth()===11;
     this.tierLines=null;this.riseSprite=null;this.speed=0;
