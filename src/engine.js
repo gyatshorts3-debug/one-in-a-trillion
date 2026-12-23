@@ -15,7 +15,7 @@ export class Run{
     this.i=0;
   }
   get cur(){ return this.i<this.rounds.length?this.rounds[this.i]:this.vault; }
-  get score(){ return this.all().reduce((s,r)=>s+r.pts,0); }
+  get score(){ return this.all().reduce((s,r)=>s+r.pts,0)+(this.bonus||0); }
   all(){ return this.vault?[...this.rounds,this.vault]:this.rounds; }
   hadTop(){ return this.rounds.some(r=>r.tier===5); }
   submit(text){

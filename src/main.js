@@ -10,6 +10,7 @@ import {Run,money,worthOf,percentile,ledger,ROUND_SECONDS,MAX_POINTS} from "./en
 import {makeSprites,TIERS,World} from "./art.js";
 import * as A from "./audio.js";
 import {zoneTick,resetZones,planZones,skipZones} from "./zones.js";
+import {startBoss,stopBoss} from "./boss.js";
 
 const $=id=>document.getElementById(id);
 const body=document.body;
@@ -76,7 +77,7 @@ $("enterBtn").addEventListener("click",()=>{startAudio();A.SFX.blip();title()});
 
 /* ---------- title ---------- */
 let titleAlt=false;
-function title(){
+function title(){stopBoss();
   resetZones();setState("title");titleAlt=false;world.setZoom(5,.2);moveCam(.04*innerHeight/world.SC,1200);world.rate=0;world.parts=[];world.tierLines=null;world.riseSprite=null;
   $("climbNo").textContent="CLIMB #"+(store.get("climbs",0)+1);
   if(audioOn&&(!A.currentSong()||A.isGame())) A.playSong("title");
@@ -235,7 +236,7 @@ $("next").addEventListener("click",()=>{if(state!=="reveal"||performance.now()-r
   const wasTop=run.cur&&run.cur.tier===5;
   const nxt=run.next();
   world.rate=.04;
-  if(nxt==="end"){results();return}
+  if(nxt==="end"){bossRound();return}
   if(wasTop||!A.isGame()) A.continueBack();
   if(nxt==="vault"){vaultIntro();return}
   countdown();
@@ -246,6 +247,7 @@ function vaultIntro(){
 }
 
 /* ---------- results ---------- */
+function bossRound(){setState("boss");world.rate=.04;A.stopMusic();startBoss({alt:curAlt(),onEnd:info=>{if(state!=="boss")return;run.bonus=info.pts;run.boss=info;results()}})}
 function results(){
   setState("results");body.classList.remove("vault");A.playSong("victory");world.rate=.18;
   const sc=run.score,rs=run.all();
@@ -265,6 +267,7 @@ function results(){
   $("led").innerHTML=ledger().map((l,i)=>`<li class="${sc>=l[0]&&sc<=l[1]?"on":""}">${img(LK[i],1.3)}<b style="color:${TIERS.find(t=>t.k===LK[i]).c}">${l[0]}${l[1]>2000?"+":"–"+l[1]}</b><span>${l[2]}</span></li>`).join("");
   $("rec").innerHTML=rs.map((r,i)=>{const t=r.tier<0?null:TIERS[r.tier];const vis=r.q.answers.filter(a=>!a[3]).length;
     return`<div class="rr" data-i="${i}"><button aria-expanded="false"><span class="pl">${r.vault?"V":i+1}</span><span>${t?img(t.k,1.4):img("miss",1.4)}</span><span><span class="q">${esc(r.q.prompt)}</span><span class="a">${r.answer?esc(r.answer[0]):"—"}</span><span class="o">${t?t.n.toLowerCase()+` · one of ${r.q.answers.length.toLocaleString()} answers on the list`:"the clock beat him to it"}</span></span><span class="pts" style="color:${t?t.c:"#56756a"}">${r.pts}</span><span class="pl">+</span></button><div class="det"></div></div>`}).join("");
+  const bb=run.boss;if(bb)$("rec").insertAdjacentHTML("beforeend",`<div class="rr"><div style="display:grid;grid-template-columns:24px 36px 1fr auto 16px;gap:10px;align-items:center;padding:14px 0"><span class="pl">B</span><span>🤖</span><span><span class="q">BONUS ROUND: SUPERSUCC3000</span><span class="a">${bb.skip?"Skipped":bb.ko?"Knocked out":"Succ won"}</span><span class="o">${bb.skip?"no bonus":bb.ko?"KO time "+Math.floor(bb.time/60)+":"+String(Math.floor(bb.time%60)).padStart(2,"0"):"Succ was "+bb.dmg+"% scrap"}</span></span><span class="pts" style="color:#ffcf4a">${bb.pts}</span><span></span></div></div>`);
   $("results").scrollTop=0;
 }
 function answerList(r,f){
@@ -277,7 +280,7 @@ function fillDet(rr,f=-1){
 }
 $("rec").addEventListener("click",e=>{const c=e.target.closest(".chips button");if(c){A.SFX.blip();fillDet(c.closest(".rr"),+c.dataset.f);return}
   const b=e.target.closest(".rr>button");if(b){const rr=b.parentElement;const open=!rr.classList.contains("open");if(open&&!rr.querySelector(".det").innerHTML)fillDet(rr);rr.classList.toggle("open",open);b.setAttribute("aria-expanded",open);A.SFX.blip()}});
-$("copy").addEventListener("click",()=>{const rs=run.all();const txt=`One in a Trillion · climb #${store.get("climbs",1)}\n${money(run.score)} · ${run.score} of ${MAX_POINTS}\n${rs.map(r=>r.tier<0?"⬛":TIERS[r.tier].e).join("")}`;
+$("copy").addEventListener("click",()=>{const rs=run.all();const txt=`One in a Trillion · climb #${store.get("climbs",1)}\n${money(run.score)} · ${run.score} of ${MAX_POINTS}\n${rs.map(r=>r.tier<0?"⬛":TIERS[r.tier].e).join("")}${run.boss&&!run.boss.skip?" 🤖"+(run.boss.ko?"KO":run.boss.dmg+"%"):""}`;
   const done=ok=>{$("copy").textContent=ok?"COPIED":"COPY FAILED";A.SFX.blip();setTimeout(()=>{$("copy").textContent="COPY RESULT"},1600)};
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>done(true),()=>{const t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}t.remove();done(ok)})});
 $("again").addEventListener("click",()=>{A.SFX.submit();A.stopMusic();newRun()});
@@ -327,6 +330,7 @@ function toggleMenu(open){
 }
 addEventListener("pointerdown",e=>{if(state==="rise"&&!body.classList.contains("menu"))skipRise()});
 addEventListener("keydown",e=>{
+  if(state==="boss")return;
   if(e.key==="Escape"){if(body.classList.contains("modal")){body.classList.remove("modal");return}e.preventDefault();toggleMenu();return}
   if(body.classList.contains("menu"))return;
   if((e.key===" "||e.key==="Enter")&&state==="rise"){e.preventDefault();skipRise();return}
@@ -352,7 +356,7 @@ function frame(now){
     if(hot&&sec<lastTick&&sec>0&&!pausedAt){A.SFX.tick(sec===1)}lastTick=sec;
     if(left<=0&&!pausedAt){timeout()}
   }
-  if(state==="title"){const m=roadMax();if(!titleAlt&&world.camX>m*.7)titleAlt=true;else if(titleAlt&&world.camX<m*.45)titleAlt=false;A.titleMix(titleAlt)}else if(run&&state!=="results"&&state!=="replay"&&state!=="rise")A.setAltitude(Math.min(world.cam,curAlt()));
+  if(state==="title"){const m=roadMax();if(!titleAlt&&world.camX>m*.7)titleAlt=true;else if(titleAlt&&world.camX<m*.45)titleAlt=false;A.titleMix(titleAlt)}else if(run&&state!=="results"&&state!=="replay"&&state!=="rise"&&state!=="boss")A.setAltitude(Math.min(world.cam,curAlt()));
   if(state==="rise"&&rs) riseTick(now);
   if((state==="rise"||state==="reveal")&&run) zoneTick(now);
   else {world.climb=0;world.climbV=0}

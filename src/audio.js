@@ -901,3 +901,119 @@ SONGS.titleC={bpm:116,root:2,mode:"major",sting:62,fillEvery:8,
  ]};
 }
 }
+/* boss fight tracks: stage 0 = phase 1, 1 = phase 2, 2 = phase 3, 3 = overclock (one step up) */
+{
+const J=a=>a.join(" "),rep=(s,n)=>Array(n).fill(s).join(" ");
+/* ---- take A "Chrome Grudge": 150 bpm D minor, driving four on the floor ---- */
+const A1=["D5 . . D5 . . F5 . E5 . D5 . C5 . A4 .","D5 . . D5 . . F5 . G5 . A5 . . . . .","F5 . . F5 . . D5 . F5 . G5 . F5 . D5 .","E5 . . . G5 . . . E5 . C5 . E5 . G5 .",
+ "A5 . . . . . F5 . D5 . . . F5 . A5 .","D6 . . . C6 . A5 . F5 . . . . . . .","G5 . . . A#5 . . . D6 . . . A#5 . G5 .","A5 . . . E5 . . . C#5 . . . E5 . . ."];
+const A2=["D5 . . D5 . . F5 . E5 . D5 . C5 . A4 .","C5 . . . F5 . . . A5 . . . G5 . F5 .","F5 . . F5 . . D5 . F5 . G5 . F5 . D5 .","E5 . . . G5 . . . C6 . . . A#5 . G5 .",
+ "D5 . . . G5 . . . A#5 . . . A5 . G5 .","F5 . . . D5 . . . F5 . . . A#5 . . .","A5 . . . . . . . G5 . F5 . E5 . C#5 .","E5 . . . . . . . A4 . C#5 . E5 . G5 ."];
+const AB=["D6 . . . . . . . C6 . . . A#5 . . .","C6 . . . . . . . G5 . . . E5 . . .","F5 . . . A5 . . . D6 . . . F6 . . .","E6 . . . D6 . . . . . . . A5 . . .",
+ "A#5 . . . . . . . D6 . . . G5 . . .","A5 . A#5 . D6 . . . . . . . . . . .","D#6 . . . . . . . G5 . . . A#5 . . .","A5 . . . C#6 . . . E6 . . . C#6 . . ."];
+const leadA=J([...A1,...A2,...AB]);
+const K="x . . . x . . . x . . . x . . .",KD="x . . x x . . . x . . x x . x .";
+SONGS.bossA={bpm:150,root:2,mode:"minor",sting:65,fillEvery:8,crashOn:[1,2,3],shift:[0,0,0,1],
+ prog:"Dm Dm Bb C Dm Dm Gm A Dm F Bb C Gm Bb A A Bb C Dm Dm Gm Gm Eb A",
+ parts:[
+  {id:"bass",ins:"tri",vol:.11,len:1,gen:"bass",oct:2,rhythm:"x.ox.ox.x.ox.oxo",st:[0,2]},
+  {id:"bassOC",ins:"tri",vol:.1,len:1,gen:"bass",oct:2,rhythm:"xxoxxxoxxxoxxoxo",st:[3,3]},
+  {id:"bassGrit",ins:"p25",vol:.028,len:1,gen:"bass",oct:2,rhythm:"x.ox.ox.x.ox.oxo",st:[1,3],cut:900},
+  {id:"kick",drum:"kick",vol:.12,pat:K,st:[0,2]},
+  {id:"kickOC",drum:"kick",vol:.12,pat:KD,st:[3,3]},
+  {id:"snare",drum:"snare",vol:.17,pat:". . . . x . . . . . . . x . . .",fill:[". . . . x . . . . . . . x . x x",". . . . x . . . x x . x x x x x"],st:[0,3]},
+  {id:"hat8",drum:"hat",vol:.13,pat:". . x . . . x . . . x . . . x .",st:[0,0],pan:-.2},
+  {id:"hat16",drum:"hat",vol:.14,pat:"X . g . x . g . X . g . x . g g",st:[1,2],pan:-.2},
+  {id:"hatOC",drum:"hat",vol:.13,pat:"X g x g X g x g X g x g X g x g",st:[3,3],pan:-.2},
+  {id:"ohat",drum:"ohat",vol:.06,pat:". . x . . . x . . . x . . . x .",st:[2,3],pan:.25},
+  {id:"tom",drum:"tom",vol:.12,pat:rep(". . . . . . . . . . . . . . . .",7)+" . . . . . . . . h . m . l . l .",st:[2,3],pan:.1},
+  {id:"arp",ins:"p25",vol:.05,len:1,gen:"arp",oct:4,shape:[0,1,2,3,2,1,0,1],st:[0,3],pan:-.3,rev:.12,cut:2800},
+  {id:"lead",ins:"sqd",vol:.12,len:2,pat:leadA,st:[0,2],vib:14,rev:.14,dly:.12},
+  {id:"leadOC",ins:"sqd",vol:.12,len:2,pat:leadA,st:[3,3],vib:16,rev:.18,dly:.16},
+  {id:"harm",ins:"p25",vol:.065,len:2,from:"lead",harm:"up",st:[1,2],pan:.35,rev:.15},
+  {id:"harmOC",ins:"p25",vol:.06,len:2,from:"leadOC",harm:"up",st:[3,3],pan:.35,rev:.15},
+  {id:"oct",ins:"p12",vol:.04,len:2,from:"lead",tr:12,st:[2,2],pan:-.15},
+  {id:"octOC",ins:"p12",vol:.045,len:2,from:"leadOC",tr:12,st:[3,3],pan:-.15},
+  {id:"stab",ins:"saw2",vol:.045,len:2,gen:"chord",oct:3,voices:[0,1,2],rhythm:"x..x..x.....x...",st:[2,3],cut:2200,pan:.2,rev:.15},
+  {id:"pad",ins:"pad",vol:.03,len:16,gen:"chord",oct:3,voices:[0,1,2,3],rhythm:"x...............",st:[1,3],rev:.4,cut:1400}
+ ]};
+
+}
+/* ---------- Succ boss fight sound effects (takes A/B/C; pick per sound) ---------- */
+const BPICK={tele:"B",laser:"B",hit:"A",fire:"A",hurt:"A",brk:"A",ko:"C",death:"A",dash:"A",bomb:"A",graze:"A",voice:"A"};
+const BLV={"bombA": -10.0, "bombB": -7.2, "brkA": -13.4, "brkB": -5.8, "brkC": -12.2, "coinA": -3.2, "dashA": 11.4, "dashB": 2.3, "deathA": -1.4, "deathB": -11.4, "doorA": -13.8, "droneDieA": -3.7, "droneA": 0.2, "fireA": -2.6, "fireB": 4.1, "fireC": -9.5, "grazeA": 3.0, "grazeB": 5.9, "gridA": -10.4, "hitA": 0.5, "hitB": -6.1, "hitC": -9.6, "hurtA": -11.7, "hurtB": -9.3, "hurtC": 2.4, "introA": -7.4, "knightA": -13.4, "koA": -11.0, "koB": -12.2, "koC": -12.0, "laserA": -6.8, "laserB": -10.0, "laserC": 5.2, "teleA": -1.5, "teleB": -1.6, "teleC": 7.3, "tokenA": -14.5, "voiceA": 2.8, "voiceB": -6.5};
+function bD(n,o=0){ return 62+[0,2,3,5,7,8,10][((n-1)%7+7)%7]+12*(Math.floor((n-1)/7)+o); } // D minor degrees
+const BT={
+ tele:{
+  A(){ v({ins:"p25",f:bD(5,1),f2:bD(5,2),dur:.45,vol:.05,a:.02,r:.06,vib:30,vibD:.1,vibR:16,rev:.15}); v({ins:"p12",f:bD(1,2),dur:.45,vol:.025,a:.3,r:.05,pan:.3}); },
+  B(){ for(let i=0;i<2;i++){ v({ins:"p25",f:bD(5,2),t:i*.2,dur:.08,vol:.055,r:.04,rev:.1}); v({ins:"p25",f:bD(1,2),t:i*.2+.09,dur:.08,vol:.055,r:.04,rev:.1}); } },
+  C(){ nz({dur:.5,vol:.07,type:"bandpass",f:500,f2:6000,q:3,a:.4,r:.08}); v({ins:"saw",f:bD(1,-1),f2:bD(1,1),dur:.5,vol:.035,a:.45,r:.04,filt:{type:"lowpass",f:600,f2:4000}}); }
+ },
+ laser:{
+  A(dur=1.6){ for(const dt of [-9,9]) v({ins:"saw",f:bD(1,0),dur,vol:.03,a:.02,r:.12,detune:dt,pan:dt>0?.2:-.2,filt:{type:"lowpass",f:3200,f2:900,q:4},vib:25,vibR:18}); nz({dur,vol:.05,type:"bandpass",f:2500,q:2,a:.01,r:.2}); v({ins:"sine",f:bD(1,-2),dur,vol:.12,a:.02,r:.1}); v({ins:"p12",f:bD(1,3),f2:bD(1,2),dur:.12,vol:.05}); },
+  B(dur=1.6){ for(let i=0;i<6;i++) v({ins:"p12",f:bD([1,5,8,5,3,1][i],2),t:i*.025,dur:.03,vol:.05,r:.02}); v({ins:"sine",f:bD(1,-1),dur,vol:.16,a:.02,r:.15,vib:40,vibR:7}); v({ins:"p25",f:bD(5,0),dur,vol:.02,a:.05,r:.15,vib:60,vibR:12,filt:{type:"lowpass",f:1500}}); },
+  C(dur=1.6){ v({ins:"sq",f:bD(1,1),f2:bD(1,-1),dur:.18,vol:.05}); for(const dt of [-5,5]) v({ins:"saw",f:bD(5,-1),t:.05,dur,vol:.03,a:.05,r:.2,detune:dt,filt:{type:"bandpass",f:900,f2:2400,q:6},vib:15,vibR:9}); nz({t:.05,dur,vol:.03,type:"highpass",f:6000,a:.05,r:.2}); }
+ },
+ hit:{
+  A(){ const p=1+Math.random()*.15; v({ins:"p12",hz:2400*p,hz2:1600*p,dur:.018,vol:.022,r:.02}); nz({dur:.012,vol:.018,f:6000}); },
+  B(){ const n=[1,3,5][Math.random()*3|0]; v({ins:"tri",f:bD(n,3),dur:.01,vol:.03,r:.08}); },
+  C(){ nz({dur:.02,vol:.03,type:"bandpass",f:1800+Math.random()*600,q:4}); v({ins:"sine",hz:180,hz2:90,dur:.03,vol:.06}); }
+ },
+ fire:{
+  A(){ v({ins:"p25",f:bD(5,2),f2:bD(5,1),dur:.07,vol:.04,r:.03,pan:(Math.random()-.5)*.4}); },
+  B(){ nz({dur:.06,vol:.05,type:"bandpass",f:1200,f2:400,q:2}); v({ins:"p12",f:bD(1,1),dur:.04,vol:.03}); },
+  C(){ v({ins:"tri",f:bD(8,1),f2:bD(1,1),dur:.09,vol:.07,r:.04}); nz({dur:.03,vol:.03,f:5000}); }
+ },
+ hurt:{
+  A(){ v({ins:"sq",f:bD(5,0),f2:bD(1,-1),dur:.28,vol:.07,r:.05}); nz({dur:.3,vol:.14,type:"lowpass",f:2500,f2:300}); v({ins:"sine",hz:140,hz2:45,dur:.25,vol:.35}); duck(6,.01,.2,.5); },
+  B(){ for(const [m,k] of [[bD(7,2),.0],[bD(4,2),.03],[bD(2,3),.05]]) bellTone(k,m,.06,.5,(Math.random()-.5)*.6,.2); nz({dur:.25,vol:.16,type:"highpass",f:3000}); v({ins:"sine",hz:120,hz2:50,dur:.2,vol:.3}); duck(6,.01,.2,.5); },
+  C(){ v({ins:"p25",f:bD(5,1),dur:.09,vol:.08}); v({ins:"p25",f:bD(2,1),t:.1,dur:.18,vol:.08,f2:bD(7,0)}); nz({dur:.12,vol:.1,type:"lowpass",f:1500}); duck(6,.01,.2,.5); }
+ },
+ brk:{
+  A(){ for(const h of [1,2.76,5.4,8.9]) v({ins:"sine",hz:220*h,dur:.02,vol:.12/h,r:1.2/h,rev:.3}); v({ins:"sine",hz:90,hz2:35,dur:.6,vol:.5}); nz({dur:.6,vol:.22,type:"lowpass",f:4000,f2:400,rev:.25}); for(let i=0;i<8;i++) nz({t:.2+Math.random()*.6,dur:.03,vol:.06,type:"bandpass",f:2000+Math.random()*3000,q:5,pan:Math.random()*1.4-.7}); duck(8,.01,.6,.8); },
+  B(){ v({ins:"saw",f:bD(5,1),f2:bD(1,-2),dur:.7,vol:.06,filt:{type:"lowpass",f:3000,f2:200}}); for(let i=0;i<10;i++) v({ins:"p12",hz:300+Math.random()*2000,t:i*.04,dur:.03,vol:.04}); kick(.7,.6); nz({t:.7,dur:.5,vol:.2,type:"lowpass",f:1800,rev:.3}); duck(8,.01,.9,.8); },
+  C(){ nz({dur:.6,vol:.08,type:"highpass",f:2000,f2:9000,a:.55,r:.02}); kick(.6,.6); nz({t:.6,dur:1.2,vol:.16,type:"highpass",f:5000,rev:.3}); v({ins:"sine",hz:70,hz2:30,t:.6,dur:.9,vol:.45}); brass(.6,bD(1,0),.5,.06); brass(.6,bD(5,0),.5,.05); duck(8,.01,1,.8); }
+ },
+ ko:{
+  A(){ v({ins:"sine",hz:110,hz2:28,dur:1.6,vol:.6}); nz({dur:1.8,vol:.3,type:"lowpass",f:5000,f2:200,rev:.35}); for(let i=0;i<14;i++) nz({t:.1+Math.random()*1.2,dur:.05,vol:.08,type:"bandpass",f:800+Math.random()*3000,q:3,pan:Math.random()*1.6-.8});
+     for(let i=0;i<18;i++) coin(.5+i*.07,deg(PENT[Math.random()*5|0],2),.05,Math.random()*1.2-.6,.15);
+     [1,3,5,8].forEach((n,i)=>brass(1.6+i*.12,deg(n,0),i===3?1.2:.25,.07)); duck(12,.01,3,1.2); },
+  B(){ v({ins:"sine",hz:100,hz2:30,dur:1.2,vol:.6}); nz({dur:1.4,vol:.32,type:"lowpass",f:4500,f2:250,rev:.3}); coin(.9,deg(5,2),.1); coin(1.0,deg(1,3),.12); nz({t:1.0,dur:.25,vol:.1,type:"bandpass",f:3000,q:1}); bellTone(1.05,deg(1,3),.1,1.4); bellTone(1.12,deg(3,3),.08,1.4); bellTone(1.19,deg(5,3),.08,1.6); sparkle(1.2,20,1.4,2,.05); duck(12,.01,2.6,1.2); },
+  C(){ for(let i=0;i<5;i++) v({ins:"sq",f:bD(5-i,1),t:i*.09,dur:.08,vol:.06}); v({ins:"sq",f:bD(1,0),f2:bD(1,-3),t:.45,dur:.5,vol:.06}); v({ins:"sine",hz:90,hz2:25,t:.9,dur:1.8,vol:.65}); nz({t:.9,dur:2,vol:.34,type:"lowpass",f:6000,f2:150,rev:.4}); for(let i=0;i<24;i++) coin(1.3+i*.055,deg(PENT[Math.random()*5|0],2),.045,Math.random()*1.4-.7,.2); duck(12,.01,3,1.2); }
+ },
+ death:{
+  A(){ nz({dur:.2,vol:.2,type:"highpass",f:2500}); [bD(5,1),bD(3,1),bD(1,1),bD(5,0)].forEach((m,i)=>v({ins:"p25",f:m,t:.25+i*.18,dur:.16,vol:.07,r:.06})); v({ins:"tri",f:bD(1,-1),f2:bD(5,-2),t:.97,dur:.7,vol:.18}); duck(10,.01,1.4,1); },
+  B(){ for(let i=0;i<6;i++) bellTone(i*.025,bD([7,5,4,2,7,3][i],3),.05,.6,Math.random()*1.4-.7,.3); nz({dur:.35,vol:.2,type:"highpass",f:4000}); v({ins:"saw",f:bD(1,-1),dur:1.4,vol:.05,a:.1,r:.6,filt:{type:"lowpass",f:600,f2:200}}); v({ins:"sine",hz:60,hz2:30,dur:1.2,vol:.4}); duck(10,.01,1.4,1); }
+ },
+ dash:{
+  A(){ nz({dur:.2,vol:.1,type:"bandpass",f:600,f2:4000,q:1.5,a:.03,r:.15}); },
+  B(){ nz({dur:.15,vol:.07,type:"highpass",f:2000,f2:7000,a:.02,r:.1}); v({ins:"p12",f:bD(1,1),f2:bD(1,2),dur:.1,vol:.03}); }
+ },
+ bomb:{
+  A(){ nz({dur:.6,vol:.18,type:"bandpass",f:300,f2:6000,q:1,a:.05,r:.4}); v({ins:"sine",hz:90,hz2:40,dur:.5,vol:.45}); for(let i=0;i<20;i++) coin(.05+Math.random()*1.1,deg(PENT[Math.random()*5|0],2),.04,Math.random()*1.4-.7,.15); duck(8,.01,.8,.8); },
+  B(){ coin(0,deg(5,2),.1); coin(.08,deg(1,3),.12); kick(0,.55); nz({dur:.8,vol:.16,type:"lowpass",f:6000,f2:500,rev:.3}); [1,3,5].forEach(n=>v({ins:"saw",f:deg(n,0),t:.05,dur:.6,vol:.04,a:.05,r:.4,filt:{type:"lowpass",f:2500}})); sparkle(.1,16,1,2,.05); duck(8,.01,.8,.8); }
+ },
+ graze:{
+  A(){ v({ins:"p12",f:bD(5,3)+(Math.random()*2|0)*2,dur:.02,vol:.02,r:.02}); },
+  B(){ nz({dur:.03,vol:.03,type:"highpass",f:7000}); }
+ },
+ voice:{
+  A(n=6){ for(let i=0;i<n;i++){ const f=[bD(5,1),bD(1,2),bD(3,1),bD(5,1),bD(7,1)][Math.random()*5|0]; v({ins:"sq",f,t:i*.075,dur:.055,vol:.035,r:.02,filt:{type:"bandpass",f:1400,q:2}}); } },
+  B(n=6){ for(let i=0;i<n;i++){ const hz=500+Math.random()*500; v({ins:"sine",hz,t:i*.08,dur:.06,vol:.07,r:.02,vib:400,vibR:60,vibD:0}); } }
+ },
+ /* single takes: attack-specific sounds */
+ door:{A(){ for(let i=0;i<6;i++) nz({t:i*.06,dur:.05,vol:.07,type:"bandpass",f:700+i*60,q:3}); v({ins:"sine",hz:80,hz2:40,t:.4,dur:.25,vol:.5}); nz({t:.4,dur:.25,vol:.2,type:"lowpass",f:1200}); }},
+ grid:{A(){ v({ins:"saw",f:bD(1,0),dur:.25,vol:.05,filt:{type:"lowpass",f:4000,f2:600}}); nz({dur:.2,vol:.14,type:"bandpass",f:1800,q:1.2}); v({ins:"sine",hz:120,hz2:60,dur:.15,vol:.3}); }},
+ knight:{A(){ v({ins:"sine",hz:150,hz2:60,dur:.1,vol:.35}); nz({dur:.05,vol:.08,type:"bandpass",f:900,q:2}); v({ins:"p25",f:bD(5,1),dur:.04,vol:.04}); }},
+ token:{A(){ nz({dur:.3,vol:.14,type:"lowpass",f:3500,f2:600}); v({ins:"sine",hz:130,hz2:50,dur:.2,vol:.4}); coin(0,bD(5,2),.06); }},
+ drone:{A(){ v({ins:"p12",f:bD(1,2),f2:bD(1,1),dur:.05,vol:.03}); }},
+ droneDie:{A(){ nz({dur:.25,vol:.1,type:"lowpass",f:3000,f2:400}); v({ins:"sq",f:bD(5,2),f2:bD(1,0),dur:.2,vol:.04}); }},
+ coin:{A(){ coin(0,deg(5,2),.06); }},
+ intro:{A(){ for(let i=0;i<3;i++){ v({ins:"sq",f:bD(1,1),t:i*.5,dur:.22,vol:.05,filt:{type:"lowpass",f:2000}}); v({ins:"sq",f:bD(2,1),t:i*.5+.24,dur:.22,vol:.05,filt:{type:"lowpass",f:2000}}); } v({ins:"sine",hz:60,hz2:30,t:1.5,dur:.8,vol:.5}); nz({t:1.5,dur:.6,vol:.2,type:"lowpass",f:900}); }}
+};
+const BTAKES={tele:"ABC",laser:"ABC",hit:"ABC",fire:"ABC",hurt:"ABC",brk:"ABC",ko:"ABC",death:"AB",dash:"AB",bomb:"AB",graze:"AB",voice:"AB"};
+export function bossSfx(k,take,arg){ init(); const t=take||BPICK[k]||"A",f=BT[k]&&(BT[k][t]||BT[k].A); if(!f) return; lvl=Math.pow(10,(BLV[k+t]??0)/20); try{ f(arg); }finally{ lvl=1; } }
+export function setBossPicks(p){ Object.assign(BPICK,p); }
+export function setBossLevels(p){ Object.assign(BLV,p); }
+export function bossStage(s){ landStage(ZONES[Math.max(0,Math.min(3,s))]); }
+export {BT,BTAKES,BPICK};
