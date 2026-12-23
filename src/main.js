@@ -11,6 +11,10 @@ import {makeSprites,TIERS,World} from "./art.js";
 import * as A from "./audio.js";
 import {zoneTick,resetZones,planZones,skipZones} from "./zones.js";
 import {startBoss,stopBoss} from "./boss.js";
+import {inject} from "@vercel/analytics";
+
+// Initialize Vercel Web Analytics
+inject();
 
 const $=id=>document.getElementById(id);
 const body=document.body;
