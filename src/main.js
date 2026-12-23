@@ -204,7 +204,7 @@ function reveal(){
   const r=run.cur,t=TIERS[r.tier],now=performance.now();
   world.tierLines=null;world.riseSprite=null;
   A.SFX.riseStop();A.land();A.landStage(riseTarget);
-  setState("reveal");world.cam=riseTarget;camD=0;const rv=$("reveal");rv.classList.remove("go");void rv.offsetWidth;rv.classList.add("go");$("next").classList.remove("go");void $("next").offsetWidth;$("next").classList.add("go");roll(run.score-r.pts,run.score);
+  setState("reveal");world.cam=riseTarget;camD=0;const rv=$("reveal");rv.classList.remove("go","sad");void rv.offsetWidth;rv.classList.add("go");$("next").classList.remove("go");void $("next").offsetWidth;$("next").classList.add("go");roll(run.score-r.pts,run.score);
   $("rimg").src=S.url[t.k];const rt=$("rt");rt.textContent=t.n;rt.style.color=t.c;stamp();
   const typedNorm=String(r.typed).toLowerCase().trim(),canon=r.answer[0];
   $("ra").innerHTML=typedNorm!==canon.toLowerCase()?`“${esc(r.typed)}” → <b>“${esc(canon)}”</b>`:`“${esc(canon)}”`;
