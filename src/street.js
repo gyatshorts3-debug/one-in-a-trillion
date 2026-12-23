@@ -49,7 +49,7 @@ function shop(P,x,by,w,name,R,pal){const h=30,top=by-h,wall=pal[0];
   P(x+3,ay+6,"#2a3040",w-16,by-ay-7);P(x+4,ay+7,"#8fb8d8",w-18,by-ay-9);for(let k=0;k<w-18;k+=5)P(x+4+k,by-6,R()<.5?"#ffcf4a":"#e8445a",3,3);P(x+4,ay+7,"#c8e0f0",w-18,1);
   door(P,x+w-11,by-13,13,"#5a3a2e",false)}
 
-export function streetRow(lw,variant){const W=lw+80,H=48,R=rng(variant==="c"?919:313);
+export function streetRow(lw,variant,noBack){const W=lw+80,H=48,R=rng(variant==="c"?919:313);
   return paint(W,H,P=>{const by=H;
     if(variant==="c"){
       // back row of hazy houses so the shops sit in a town
@@ -57,8 +57,8 @@ export function streetRow(lw,variant){const W=lw+80,H=48,R=rng(variant==="c"?919
       const names=[["PAWN SHOP",["#d8c8a8","#c8242e","#2a6a3a"]],["PROP RENTAL",["#c8d8e4","#2a5a9a","#8a3a8a"]],["DOLLAR STORE",["#e4dcb8","#2a8a4a","#2a8a4a"]],["CHECKS CASHED",["#e0c8c8","#c8242e","#c8242e"]],["TOKEN SHOP",["#d0c8e4","#6a4a9a","#c8941a"]]];
       x=0;let i=0;while(x<W){const [n,p]=names[i%names.length];const w=Math.max(52,textW(n)+14);shop(P,x,by,w,n,R,p);x+=w+3;i++}
       return}
-    // back row: smaller, hazy, peeking over the front row
-    let x=-10;while(x<W){const t=(R()*3)|0;x+=houseAt(P,x,by-9,t,R,{wall:WALLS[(R()*6)|0],roof:ROOFS[(R()*5)|0],door:"#6b4426",haze:.5})+2+((R()*6)|0)}
+    // back row: smaller, hazy, peeking over the front row (skipped when a backdrop is drawn behind)
+    let x=-10;if(noBack)x=W;while(x<W){const t=(R()*3)|0;x+=houseAt(P,x,by-9,t,R,{wall:WALLS[(R()*6)|0],roof:ROOFS[(R()*5)|0],door:"#6b4426",haze:.5})+2+((R()*6)|0)}
     // front row
     x=-4;let n=0;while(x<W){const t=[0,1,2,0,1][n%5];const w=houseAt(P,x,by,t,R,{wall:WALLS[(R()*6)|0],roof:ROOFS[(R()*5)|0],door:["#6b4426","#3a5a8a","#8a2e3a","#2e5a3a"][(R()*4)|0],plaque:variant==="b"});
       const gap=6+((R()*5)|0);if(R()<.5)fence(P,x+w+1,by,gap-1);else hedge(P,x+w+1,by,gap-1);if(R()<.4)mailbox(P,x+w-2,by);x+=w+gap;n++}
@@ -186,3 +186,32 @@ export function moneyCloud(){const W=70,H=50;return paint(W,H,P=>{const R=rng(42
   P(18,30,"#d8d0c0",1,7);P(52,30,"#d8d0c0",1,7);P(10,37,"#2a1e14",50,12);P(11,38,"#3ddc84",48,10);P(11,38,"#8af0b8",48,1);P(11,47,"#1d9b58",48,1);
   const t="MAKE IT RAIN";text(P,t,11+((48-textW(t))>>1),41,"#06120c")})}
 function fbmLite(x,y){return (Math.sin(x*.7+y*.3)*.5+Math.sin(x*.21-y*.9)*.5+2)/4}
+
+// far backdrop behind the street: grounded so nothing floats
+function tree(P,x,by,h,c1,c2){const r=Math.max(3,Math.round(h*.45));for(let y=-r;y<=r;y++)for(let xx=-r;xx<=r;xx++)if(xx*xx+y*y<=r*r)P(x+xx,by-h+r+y,(xx+y)<-r*.3?c2:c1);P(x,by-h+2*r,c1,1,h-2*r)}
+export function backdrop(lw,kind){const W=lw+120,H=84,R=rng(kind==="city"?71:kind==="hills"?37:53);
+  return paint(W,H,P=>{const by=H;
+    if(kind==="city"){
+      // skyline: tall blocks, lit windows, rooftop bits, then a park tree line on a grass strip
+      let x=-4;while(x<W){const w=14+((R()*18)|0),h=26+((R()*52)|0),tone=R()<.5?"#8fa6c4":"#9cb2cc",dark="#7d93b2";
+        P(x,by-h,tone,w,h);P(x+w-3,by-h,dark,3,h);
+        for(let wy=by-h+4;wy<by-10;wy+=5)for(let wx=x+2;wx<x+w-4;wx+=4)if(R()<.35)P(wx,wy,R()<.6?"#f4dc8a":"#c9d6e8",2,2);
+        const r=R();if(r<.25){P(x+3,by-h-6,dark,6,5);P(x+4,by-h-1,dark,1,1)}else if(r<.45){P(x+(w>>1),by-h-9,dark,1,9);P(x+(w>>1)-1,by-h-9,"#e85a5a",3,1)}else if(r<.6)P(x+2,by-h-2,dark,w-4,2);
+        x+=w+((R()*3)|0)}
+      P(0,by-8,"#7fa889",W,8);for(let tx=0;tx<W;tx+=5+((R()*5)|0))tree(P,tx,by-4,9+((R()*6)|0),"#6f9a7c","#86b294");
+      return}
+    if(kind==="hills"){
+      const hill=(base,amp,f,ph,c)=>{for(let xx=0;xx<W;xx++){const y=Math.round(base-amp*(.5+.5*Math.sin(xx*f+ph))-amp*.3*Math.sin(xx*f*2.7+ph*2));P(xx,y,c,1,by-y)}};
+      // tiny skyline on the horizon
+      let x=Math.round(W*.55);while(x<W*.85){const w=5+((R()*6)|0),h=10+((R()*20)|0);P(x,by-34-h,"#a6bcd8",w,h);x+=w+1}
+      hill(by-30,10,.018,1,"#9fc0b8");
+      for(let i=0;i<10;i++){const hx=(R()*W)|0;houseAt(P,hx,by-28+((R()*4)|0),(R()*3)|0,R,{wall:WALLS[(R()*6)|0],roof:ROOFS[(R()*5)|0],door:"#6b4426",haze:.62})}
+      hill(by-14,9,.026,3,"#8ab49a");
+      for(let tx=0;tx<W;tx+=7+((R()*9)|0))tree(P,tx,by-12+((R()*4)|0),8+((R()*5)|0),"#78a888","#90c0a0");
+      P(0,by-6,"#7fa889",W,6);return}
+    // houses: a real back street, grounded on its own lawn with trees between
+    P(0,by-10,"#8fb79a",W,10);P(0,by-10,"#9ec6a8",W,1);
+    let x=-8;while(x<W){const t=(R()*3)|0;const w=houseAt(P,x,by-6,t,R,{wall:WALLS[(R()*6)|0],roof:ROOFS[(R()*5)|0],door:"#6b4426",haze:.5});
+      const gap=4+((R()*7)|0);if(R()<.7)tree(P,x+w+(gap>>1),by-6,12+((R()*6)|0),"#7aa78a","#92bea0");x+=w+gap}
+    for(let tx=0;tx<W;tx+=3)P(tx,by-6,"#c9b994",2,1)
+  })}
